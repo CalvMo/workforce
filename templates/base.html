@@ -43,14 +43,6 @@
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <a class="side-brand" href="{% url 'dashboard' %}">Workforce</a>
 
-    <div class="side-user">
-      <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
-      <div class="who">
-        <div class="name">{{ user.get_full_name|default:user.username }}</div>
-        <div class="role">{{ user.employee.department|default:"Employee" }}</div>
-      </div>
-    </div>
-
     <nav class="side-nav" aria-label="Main">
       <ul>
         <li><a href="{% url 'dashboard' %}"{% if current == 'dashboard' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</a></li>
@@ -99,6 +91,15 @@
       </button>
       {% endif %}
       <a class="topbar-brand" href="{% url 'dashboard' %}">Workforce</a>
+      {% if user.is_authenticated %}
+      <div class="topbar-user">
+        <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+        <div class="who">
+          <div class="name">{{ user.get_full_name|default:user.username }}</div>
+          <div class="role">{{ user.employee.department|default:"Employee" }}</div>
+        </div>
+      </div>
+      {% endif %}
     </header>
     <main class="wrap" id="main">
       {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}"{% if 'error' in m.tags %} role="alert"{% else %} role="status"{% endif %}>{{ m }}</li>{% endfor %}</ul>{% endif %}

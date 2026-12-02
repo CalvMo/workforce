@@ -14,11 +14,18 @@ class SidebarTests(TestCase):
     def login(self, username="emp"):
         self.client.login(username=username, password="pw12345!")
 
-    def test_signed_in_pages_have_a_sidebar_with_the_user_and_grouped_links(self):
+    def test_user_is_shown_top_right_not_in_the_sidebar(self):
+        self.login()
+        page = self.client.get(reverse("dashboard")).content.decode()
+        top, sidebar = page.index('class="topbar-user"'), page.index('id="sidebar"')
+        self.assertGreater(top, page.index("</aside>"))  # after the sidebar, i.e. in the top bar
+        self.assertNotIn("Emp", page[sidebar:page.index("</aside>")])
+        self.assertIn("Emp", page[top:page.index("</header>", top)])
+
+    def test_signed_in_pages_have_a_sidebar_with_grouped_links(self):
         self.login()
         resp = self.client.get(reverse("dashboard"))
         self.assertContains(resp, 'id="sidebar"')
-        self.assertContains(resp, "Emp")  # the user's name in the sidebar card
         for label in ["Home", "Timesheet", "History", "My leave", "Team leave", "Leave requests", "Timesheets", "Delegation"]:
             self.assertContains(resp, f"</svg>{label}</a>", msg_prefix=label)
         self.assertContains(resp, 'id="menu-toggle"')

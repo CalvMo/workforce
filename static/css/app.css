@@ -129,19 +129,24 @@ p { margin: 0 0 .75rem; }
   content: ""; width: .75rem; height: .75rem; margin-right: .6rem; border-radius: 3px; background: var(--side-accent);
 }
 
-.side-user {
-  display: flex; align-items: center; gap: .75rem; margin: 1rem 0 .5rem; padding: .85rem .5rem;
-  border-block: 1px solid var(--side-line);
-}
+.side-brand { margin-bottom: .75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--side-line); border-radius: 0; }
+
+/* Signed-in user, top right of the page. */
+.topbar-user { display: flex; align-items: center; gap: .65rem; margin-left: auto; min-width: 0; }
 .avatar {
-  flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%;
   display: grid; place-items: center; background: var(--primary); color: #fff;
-  font-weight: 700; font-size: .9rem; letter-spacing: .02em;
+  font-weight: 700; font-size: .85rem; letter-spacing: .02em;
 }
-.who { min-width: 0; }
+.who { min-width: 0; line-height: 1.25; text-align: right; order: -1; }
 .who .name, .who .role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.who .name { color: #fff; font-weight: 600; }
-.who .role { color: var(--side-muted); font-size: .85rem; }
+.who .name { color: var(--ink); font-weight: 600; }
+.who .role { color: var(--muted); font-size: .8rem; }
+
+@media (max-width: 520px) {
+  /* Keep just the avatar visible; the name stays available to screen readers. */
+  .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 .side-nav { flex: 1 1 auto; }
 .side-nav ul { list-style: none; margin: 0; padding: 0; }
