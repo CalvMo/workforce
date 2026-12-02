@@ -4,12 +4,12 @@
 <div class="page-head"><div><h1>Activity</h1><p class="sub">Leave, approvals, timesheets and delegation, newest first.</p></div></div>
 
 <div class="card">
-  <form method="get" class="filters">
+  <form method="get" class="filters" data-autosubmit>
     <div><label for="scope">Show</label>
       <select name="scope" id="scope">{% for value, label in scopes %}<option value="{{ value }}"{% if value == scope %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     <div><label for="type">Type</label>
       <select name="type" id="type"><option value="">All types</option>{% for value, label in groups %}<option value="{{ value }}"{% if value == group %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-    <div class="actions" style="margin:0"><button>Filter</button> <a class="btn secondary" href="{% url 'activity' %}">Reset</a></div>
+    <div class="actions" style="margin:0"><button data-filter-button>Filter</button> <a class="btn secondary" href="{% url 'activity' %}">Reset</a></div>
   </form>
 </div>
 

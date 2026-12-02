@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head"><div><h1>Audit log</h1><p class="sub">Every submission, decision and delegation, newest first.</p></div></div>
 <div class="card">
-  <form method="get" class="filters">
+  <form method="get" class="filters" data-autosubmit>
     <div><label for="action">Action</label>
       <select name="action" id="action"><option value="">All actions</option>
         {% for value, label in actions %}<option value="{{ value }}"{% if value == action %} selected{% endif %}>{{ label }}</option>{% endfor %}
@@ -12,7 +12,7 @@
       <select name="employee" id="employee"><option value="">Everyone</option>
         {% for e in employees %}<option value="{{ e.pk }}"{% if e.pk|stringformat:"s" == employee %} selected{% endif %}>{{ e }}</option>{% endfor %}
       </select></div>
-    <div class="actions" style="margin:0"><button>Filter</button> <a class="btn secondary" href="{% url 'audit:log' %}">Reset</a></div>
+    <div class="actions" style="margin:0"><button data-filter-button>Filter</button> <a class="btn secondary" href="{% url 'audit:log' %}">Reset</a></div>
   </form>
 </div>
 

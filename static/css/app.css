@@ -430,3 +430,6 @@ td textarea { max-width: 100%; min-width: 11rem; }
   background: var(--surface-2); color: var(--ink); font-size: .78rem; font-weight: 600;
 }
 .role-admin, .role-hr, .role-auditor { background: var(--tint); border-color: transparent; color: var(--link); }
+
+/* Filters that apply on change do not need their button when JavaScript is available. */
+.js [data-autosubmit] [data-filter-button] { display: none; }

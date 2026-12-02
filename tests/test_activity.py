@@ -149,6 +149,14 @@ class ActivityTests(TestCase):
         self.assertContains(resp, reverse("activity"))
         self.assertContains(resp, "requested Annual leave")
 
+    def test_filter_forms_apply_on_change_with_a_button_fallback(self):
+        self.login(self.emp)
+        page = self.client.get(reverse("activity")).content.decode()
+        self.assertIn("data-autosubmit", page)
+        self.assertIn("data-filter-button", page)  # still there for browsers without JavaScript
+        self.emp.user.user_permissions.add(Permission.objects.get(codename="view_auditevent"))
+        self.assertIn("data-autosubmit", self.client.get(reverse("audit:log")).content.decode())
+
     # ---- API
 
     def api(self, who, **params):

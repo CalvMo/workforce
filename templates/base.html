@@ -200,5 +200,16 @@
     });
   })();
 </script>
+<script>
+  /* Filters apply as soon as a choice changes. The Filter button stays as the no-JavaScript fallback.
+     A short delay lets someone arrow through a dropdown without reloading on every option. */
+  document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
+    var timer;
+    form.addEventListener('change', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { form.requestSubmit(); }, 350);
+    });
+  });
+</script>
 </body>
 </html>
