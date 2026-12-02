@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Delegate approvals{% endblock %}
 {% block content %}
-<h1>Delegate approvals</h1>
+<div class="page-head"><div><h1>Delegate approvals</h1><p class="sub">Hand your approvals to a colleague while you are away.</p></div></div>
 
 {% if form %}
 <div class="card">
   <h2>Hand over your approvals</h2>
-  <p class="muted">Going on leave? Pick a colleague who can approve leave and timesheets for your direct reports while you are away. You can still approve too, and you can revoke it at any time.</p>
+  <p class="muted">Pick a colleague who can approve leave and timesheets for your direct reports while you are away. You can still approve too, and you can revoke it at any time.</p>
   <form method="post">{% csrf_token %}
-    {{ form.non_field_errors }}
+    {% if form.non_field_errors %}<div class="alert error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     <p>{{ form.delegate.label_tag }}{{ form.delegate }}{{ form.delegate.errors }}</p>
     <p>{{ form.start_date.label_tag }}{{ form.start_date }}{{ form.start_date.errors }}</p>
     <p>{{ form.end_date.label_tag }}{{ form.end_date }}{{ form.end_date.errors }}</p>
@@ -17,26 +17,26 @@
 </div>
 
 <div class="card"><h2>Delegated by you</h2>
-{% if given %}<table><tr><th>To</th><th>From</th><th>To</th><th>Status</th><th></th></tr>
+{% if given %}<div class="table-wrap"><table><tr><th>To</th><th>From</th><th>Until</th><th>Status</th><th></th></tr>
 {% for d, status in given %}<tr>
   <td>{{ d.delegate }}</td><td>{{ d.start_date }}</td><td>{{ d.end_date }}</td>
   <td><span class="pill {{ status }}">{{ status|capfirst }}</span></td>
   <td>{% if status == "active" or status == "upcoming" %}
-    <form method="post" action="{% url 'people:revoke_delegation' d.pk %}" style="margin:0">{% csrf_token %}<button class="secondary">Revoke</button></form>
+    <form method="post" action="{% url 'people:revoke_delegation' d.pk %}">{% csrf_token %}<button class="secondary small">Revoke</button></form>
   {% endif %}</td></tr>{% endfor %}
-</table>{% else %}<p class="muted">You have not delegated your approvals.</p>{% endif %}
+</table></div>{% else %}<p class="muted">You have not delegated your approvals.</p>{% endif %}
 </div>
 {% else %}
-<p class="muted">Only managers with direct reports can delegate approvals.</p>
+<div class="card"><p class="muted">Only managers with direct reports can delegate approvals.</p></div>
 {% endif %}
 
 <div class="card"><h2>Delegated to you</h2>
-{% if received %}<table><tr><th>For</th><th>From</th><th>To</th><th>Status</th></tr>
+{% if received %}<div class="table-wrap"><table><tr><th>For</th><th>From</th><th>Until</th><th>Status</th></tr>
 {% for d, status in received %}<tr>
   <td>{{ d.delegator }}</td><td>{{ d.start_date }}</td><td>{{ d.end_date }}</td>
   <td><span class="pill {{ status }}">{{ status|capfirst }}</span></td></tr>{% endfor %}
-</table>
-<p class="muted">While a delegation is active, your team's requests also appear under <a href="{% url 'leave:approvals' %}">Approvals</a>.</p>
+</table></div>
+<p class="muted" style="margin-top:.75rem">While a delegation is active, your team's requests also appear under <a href="{% url 'leave:approvals' %}">Approvals</a>.</p>
 {% else %}<p class="muted">Nobody has delegated approvals to you.</p>{% endif %}
 </div>
 {% endblock %}

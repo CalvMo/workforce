@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Sign in{% endblock %}
 {% block content %}
-<div class="card" style="max-width:380px;margin:3rem auto">
+<div class="card auth-card">
   <h1>Sign in</h1>
-  <form method="post">{% csrf_token %}{{ form.as_p }}<button>Sign in</button></form>
+  <p class="muted">Use your Workforce account.</p>
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}{{ form.as_p }}<button>Sign in</button></form>
 </div>
 {% endblock %}

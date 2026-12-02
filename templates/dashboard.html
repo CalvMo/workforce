@@ -1,30 +1,39 @@
 {% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Hello, {{ request.employee }}</h1>
+<div class="page-head">
+  <div><h1>Hello, {{ request.employee }}</h1><p class="sub">Here is where things stand.</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'timesheets:week' %}">Log time</a>
+    <a class="btn secondary" href="{% url 'leave:mine' %}">Apply for leave</a>
+  </div>
+</div>
+
 <div class="grid">
   {% for b in balances %}
-  <div class="card"><div class="muted">{{ b.leave_type.name }}</div>
-    <div class="big">{{ b.available }}</div>
-    <div class="muted">days available{% if b.pending %} ({{ b.pending }} pending){% endif %}</div></div>
+  <div class="card stat"><div class="label">{{ b.leave_type.name }}</div>
+    <div class="value">{{ b.available }}</div>
+    <div class="meta">days available{% if b.pending %} ({{ b.pending }} pending){% endif %}</div></div>
   {% endfor %}
-  <div class="card"><div class="muted">This week's timesheet</div>
-    <div class="big">{{ ts.total_hours }} / {{ expected }}</div>
-    <div><span class="pill {{ ts.status }}">{{ ts.get_status_display }}</span> <a href="{% url 'timesheets:week' %}">Open</a></div></div>
+  <div class="card stat"><div class="label">This week's timesheet</div>
+    <div class="value">{{ ts.total_hours }} <span class="muted" style="font-size:1rem;font-weight:500">of {{ expected }} h</span></div>
+    <div class="meta"><span class="pill {{ ts.status }}">{{ ts.get_status_display }}</span> <a href="{% url 'timesheets:week' %}">Open</a></div></div>
   {% if pending_leave or pending_ts %}
-  <div class="card"><div class="muted">Waiting for you</div>
-    <div><a href="{% url 'leave:approvals' %}">{{ pending_leave }} leave request{{ pending_leave|pluralize }}</a></div>
-    <div><a href="{% url 'timesheets:approvals' %}">{{ pending_ts }} timesheet{{ pending_ts|pluralize }}</a></div></div>
+  <div class="card stat"><div class="label">Waiting for you</div>
+    <div class="meta"><a href="{% url 'leave:approvals' %}"><strong>{{ pending_leave }}</strong> leave request{{ pending_leave|pluralize }}</a></div>
+    <div class="meta"><a href="{% url 'timesheets:approvals' %}"><strong>{{ pending_ts }}</strong> timesheet{{ pending_ts|pluralize }}</a></div></div>
   {% endif %}
   {% if covering or delegated_away %}
-  <div class="card"><div class="muted">Approval delegation</div>
-    {% for d in covering %}<div>Covering for <strong>{{ d.delegator }}</strong> until {{ d.end_date }}</div>{% endfor %}
-    {% for d in delegated_away %}<div>Your approvals are with <strong>{{ d.delegate }}</strong> until {{ d.end_date }}</div>{% endfor %}
-    <div><a href="{% url 'people:delegations' %}">Manage</a></div></div>
+  <div class="card stat"><div class="label">Approval delegation</div>
+    {% for d in covering %}<div class="meta">Covering for <strong>{{ d.delegator }}</strong> until {{ d.end_date }}</div>{% endfor %}
+    {% for d in delegated_away %}<div class="meta">Your approvals are with <strong>{{ d.delegate }}</strong> until {{ d.end_date }}</div>{% endfor %}
+    <div class="meta"><a href="{% url 'people:delegations' %}">Manage</a></div></div>
   {% endif %}
 </div>
+
 <div class="card"><h2>Upcoming leave</h2>
-{% if upcoming %}<table><tr><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>Status</th></tr>
+{% if upcoming %}<div class="table-wrap"><table><tr><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>Status</th></tr>
 {% for r in upcoming %}<tr><td>{{ r.leave_type }}</td><td>{{ r.start_date }}</td><td>{{ r.end_date }}</td><td class="num">{{ r.days }}</td><td><span class="pill {{ r.status }}">{{ r.get_status_display }}</span></td></tr>{% endfor %}
-</table>{% else %}<p class="muted">Nothing booked. <a href="{% url 'leave:mine' %}">Apply for leave</a></p>{% endif %}
+</table></div>{% else %}<p class="muted">Nothing booked. <a href="{% url 'leave:mine' %}">Apply for leave</a></p>{% endif %}
 </div>
 {% endblock %}
