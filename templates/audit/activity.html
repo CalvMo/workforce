@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Activity</h1><p class="sub">Leave, approvals, timesheets and delegation, newest first.</p></div></div>
+
+<div class="card">
+  <form method="get" class="filters">
+    <div><label for="scope">Show</label>
+      <select name="scope" id="scope">{% for value, label in scopes %}<option value="{{ value }}"{% if value == scope %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="type">Type</label>
+      <select name="type" id="type"><option value="">All types</option>{% for value, label in groups %}<option value="{{ value }}"{% if value == group %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="actions" style="margin:0"><button>Filter</button> <a class="btn secondary" href="{% url 'activity' %}">Reset</a></div>
+  </form>
+</div>
+
+{% for label, items in days %}
+<div class="card">
+  <h2>{{ label }}</h2>
+  <ol class="feed">{% for e, tone in items %}{% include "audit/_event.html" %}{% endfor %}</ol>
+</div>
+{% empty %}
+<div class="card"><p class="muted">No activity yet. Requests, approvals and timesheet submissions will appear here.</p></div>
+{% endfor %}
+
+{% if page.has_other_pages %}
+<nav class="actions" aria-label="Pagination">
+  {% if page.has_previous %}<a class="btn secondary small" href="?page={{ page.previous_page_number }}&scope={{ scope }}&type={{ group }}">Newer</a>{% endif %}
+  <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn secondary small" href="?page={{ page.next_page_number }}&scope={{ scope }}&type={{ group }}">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

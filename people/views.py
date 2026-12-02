@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from audit.feed import feed_for, tone
 from leave.models import LeaveRequest
 from leave.services import balance_summary
 from timesheets.models import Timesheet
@@ -39,6 +40,7 @@ def dashboard(request):
         "pending_leave": pending_leave,
         "pending_ts": pending_ts,
         "upcoming": upcoming,
+        "recent": [(e, tone(e.action)) for e in feed_for(emp, request.user)[:5]],
         "covering": delegations.filter(delegate=emp),
         "delegated_away": delegations.filter(delegator=emp),
     })

@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from audit.feed import PRESENTATION
+from audit.models import AuditEvent
 from leave.models import LeaveRequest, LeaveType
 from people.models import Employee
 from timesheets import services as ts_services
@@ -125,3 +127,22 @@ class EntryInputSerializer(serializers.Serializer):
 
 class EntriesPayloadSerializer(serializers.Serializer):
     entries = EntryInputSerializer(many=True, allow_empty=False)
+
+
+# ---------------------------------------------------------------- activity feed
+
+class ActivitySerializer(serializers.ModelSerializer):
+    label = serializers.CharField(source="get_action_display", read_only=True)
+    group = serializers.SerializerMethodField()
+    comment = serializers.CharField(source="details.comment", default="", read_only=True)
+
+    class Meta:
+        model = AuditEvent
+        fields = [
+            "id", "created_at", "action", "label", "group", "summary", "actor_name", "subject_name",
+            "on_behalf_of_name", "basis", "comment",
+        ]
+        read_only_fields = fields
+
+    def get_group(self, obj):
+        return PRESENTATION.get(obj.action, ("", ""))[0]

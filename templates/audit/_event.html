@@ -1,0 +1,13 @@
+<li class="feed-item">
+  <span class="feed-dot pill {{ tone }}" aria-hidden="true"></span>
+  <div class="feed-body">
+    <p class="feed-text">{{ e.summary }}</p>
+    <p class="feed-meta">
+      <span class="pill {{ tone }}">{{ e.get_action_display }}</span>
+      <time datetime="{{ e.created_at|date:'c' }}" title="{{ e.created_at|date:'Y-m-d H:i' }}">{{ e.created_at|timesince }} ago</time>
+      {% if e.basis == "delegate" and e.on_behalf_of_name %}<span>as delegate for {{ e.on_behalf_of_name }}</span>
+      {% elif e.basis == "permission" %}<span>by permission</span>{% endif %}
+    </p>
+    {% if e.details.comment %}<p class="feed-quote">&ldquo;{{ e.details.comment }}&rdquo;</p>{% endif %}
+  </div>
+</li>

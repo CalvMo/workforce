@@ -53,6 +53,7 @@ curl http://127.0.0.1:8000/api/v1/leave/balances/ -H "Authorization: Token <toke
 | `POST/DELETE /auth/token/` | Obtain / revoke a token |
 | `GET /me/` | Your employee profile |
 | `GET /leave/types/`, `GET /projects/` | Reference data |
+| `GET /activity/` | Activity feed for you and your team (`?type=leave\|timesheet\|delegation`, `?scope=mine\|team`) |
 | `GET /leave/balances/` | Balance, pending and available days per leave type |
 | `GET/POST /leave/requests/` | List yours (`?scope=approvals` for those you may decide, `?status=`) or submit (JSON or multipart) |
 | `POST /leave/requests/{id}/approve|reject|cancel/` | Decide or cancel, with an optional `{"comment": ""}` |

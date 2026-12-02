@@ -34,7 +34,7 @@ def create_delegation(delegator: Employee, delegate: Employee, start_date, end_d
     audit.record(
         audit.Action.DELEGATION_CREATED, actor=delegator, subject=delegator, target=delegation,
         summary=f"{delegator} delegated approvals to {delegate}, {start_date} to {end_date}",
-        delegate=str(delegate), start_date=start_date, end_date=end_date,
+        delegate=str(delegate), delegate_id=delegate.pk, start_date=start_date, end_date=end_date,
     )
     return delegation
 
@@ -54,6 +54,7 @@ def revoke_delegation(delegation: ApprovalDelegation, by: Employee, user=None) -
     audit.record(
         audit.Action.DELEGATION_REVOKED, actor=by, subject=delegation.delegator, target=delegation,
         summary=f"{by} revoked the delegation from {delegation.delegator} to {delegation.delegate}",
-        delegate=str(delegation.delegate), start_date=delegation.start_date, end_date=delegation.end_date,
+        delegate=str(delegation.delegate), delegate_id=delegation.delegate_id,
+        start_date=delegation.start_date, end_date=delegation.end_date,
     )
     return delegation

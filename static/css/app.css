@@ -411,3 +411,13 @@ td textarea { max-width: 100%; min-width: 11rem; }
   .card { padding: .9rem 1rem; }
   th, td { padding: .5rem .4rem; }
 }
+
+/* ------------------------------------------------------------------ activity feed */
+.feed { list-style: none; margin: 0; padding: 0; }
+.feed-item { position: relative; display: flex; gap: .85rem; padding: .85rem 0; border-top: 1px solid var(--line); }
+.feed-item:first-child { border-top: 0; padding-top: .25rem; }
+.feed-dot { flex: none; width: .7rem; height: .7rem; margin-top: .45rem; padding: 0; border-radius: 50%; }
+.feed-body { min-width: 0; }
+.feed-text { margin: 0; overflow-wrap: anywhere; }
+.feed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .3rem 0 0; color: var(--muted); font-size: .85rem; }
+.feed-quote { margin: .4rem 0 0; padding-left: .75rem; border-left: 3px solid var(--line); color: var(--muted); font-style: italic; overflow-wrap: anywhere; }

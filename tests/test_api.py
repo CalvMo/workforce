@@ -71,7 +71,7 @@ class AuthTests(ApiCase):
         self.assertEqual(resp.status_code, 429)
 
     def test_requests_without_a_token_get_401(self):
-        for name in ("me", "balances", "leave-request-list", "timesheet-list", "leave-type-list", "project-list"):
+        for name in ("me", "balances", "leave-request-list", "timesheet-list", "leave-type-list", "project-list", "activity-list"):
             self.assertEqual(self.client.get(url(name)).status_code, 401, name)
 
     def test_a_bad_token_is_rejected(self):

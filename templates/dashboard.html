@@ -1,5 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Dashboard
+<div class="card"><h2>Recent activity</h2>
+{% if recent %}<ol class="feed">{% for e, tone in recent %}{% include "audit/_event.html" %}{% endfor %}</ol>
+<p style="margin:.75rem 0 0"><a href="{% url 'activity' %}">See all activity</a></p>
+{% else %}<p class="muted">Nothing yet. Your requests, approvals and timesheet submissions will show up here.</p>{% endif %}
+</div>
+{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>Hello, {{ request.employee }}</h1><p class="sub">Here is where things stand.</p></div>

@@ -9,6 +9,7 @@ router = DefaultRouter(trailing_slash=True)
 router.register("leave/types", views.LeaveTypeViewSet, basename="leave-type")
 router.register("leave/requests", views.LeaveRequestViewSet, basename="leave-request")
 router.register("timesheets", views.TimesheetViewSet, basename="timesheet")
+router.register("activity", views.ActivityViewSet, basename="activity")
 router.register("projects", views.ProjectViewSet, basename="project")
 
 urlpatterns = [

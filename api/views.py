@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from audit import feed
 from leave import services as leave_services
 from leave.models import LeaveRequest, LeaveType
 from people.permissions import approvable_by
@@ -216,3 +217,20 @@ class TimesheetViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         return self._decide(request, False)
+
+
+# ---------------------------------------------------------------- activity feed
+
+class ActivityViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """
+    Newest-first events that concern you or the people you approve for.
+    Filter with ?type=leave|timesheet|delegation and ?scope=mine|team (everyone, for audit viewers).
+    """
+
+    permission_classes = [IsEmployee]
+    serializer_class = s.ActivitySerializer
+
+    def get_queryset(self):
+        scope = self.request.query_params.get("scope", "")
+        group = self.request.query_params.get("type", "")
+        return feed.feed_for(self.request.employee, self.request.user, scope=scope, group=group)
