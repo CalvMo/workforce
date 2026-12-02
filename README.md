@@ -36,6 +36,32 @@ Run the tests with `python manage.py test tests`.
 - Approvals follow the reporting line (an employee's `manager`). Nobody can approve their own leave or timesheet.
 - Users with the `leave.change_leaverequest` or `timesheets.change_timesheet` permission (for example an HR group) can approve for everyone.
 
+## REST API
+
+JSON API under `/api/v1/` with token authentication. It reuses the same service layer as the web app, so approval rules (manager, delegate, HR permission), balance checks and the audit trail behave identically.
+
+```bash
+# get a token (rate limited to 10 attempts a minute)
+curl -X POST http://127.0.0.1:8000/api/v1/auth/token/ -H "Content-Type: application/json"      -d '{"username": "staff1", "password": "demo12345"}'
+
+# then send it on every request
+curl http://127.0.0.1:8000/api/v1/leave/balances/ -H "Authorization: Token <token>"
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `POST/DELETE /auth/token/` | Obtain / revoke a token |
+| `GET /me/` | Your employee profile |
+| `GET /leave/types/`, `GET /projects/` | Reference data |
+| `GET /leave/balances/` | Balance, pending and available days per leave type |
+| `GET/POST /leave/requests/` | List yours (`?scope=approvals` for those you may decide, `?status=`) or submit (JSON or multipart) |
+| `POST /leave/requests/{id}/approve|reject|cancel/` | Decide or cancel, with an optional `{"comment": ""}` |
+| `GET /timesheets/`, `GET /timesheets/week/?date=` | Your timesheets, or the one for a given week (created on demand) |
+| `PUT /timesheets/{id}/entries/` | Save grid cells `{"entries": [{project, date, hours, notes}]}`; zero hours clears one |
+| `POST /timesheets/{id}/submit|approve|reject/` | Timesheet workflow |
+
+Errors are JSON: `{"detail": "..."}` with 400 for rule violations, 401 without a valid token, 403 when not allowed and 404 for items you cannot see.
+
 ## Scheduled jobs
 
 Run this once a day (cron, Windows Task Scheduler, or Celery beat later):

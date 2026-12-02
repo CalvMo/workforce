@@ -1,2 +1,3 @@
 Django>=5.2
 holidays>=0.60
+djangorestframework>=3.16
