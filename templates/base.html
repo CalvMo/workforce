@@ -7,29 +7,152 @@
   <title>{% block title %}Workforce{% endblock %}</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232563eb'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script>
+    /* Enable the JS-only sidebar behaviour before first paint so the layout does not jump. */
+    document.documentElement.classList.add('js');
+    try {
+      if (localStorage.getItem('workforce.sidebar') === 'collapsed' && !matchMedia('(max-width: 900px)').matches) {
+        document.documentElement.classList.add('side-collapsed');
+      }
+    } catch (e) {}
+  </script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8M12 8v4.5l3 1.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.6c2 .8 3.5 2.7 3.5 5.4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14.5l2 2 4-4"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3 8 7.5 9.5 4.5-1.5 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  </defs>
+</svg>
+
 {% with current=request.resolver_match.view_name %}
-<header class="appbar"><div class="inner">
-  <a class="brand" href="{% url 'dashboard' %}">Workforce</a>
+<div class="shell">
   {% if user.is_authenticated %}
-  <nav class="nav" aria-label="Main">
-    <a href="{% url 'timesheets:week' %}"{% if current == 'timesheets:week' or current == 'timesheets:history' %} aria-current="page"{% endif %}>Timesheet</a>
-    <a href="{% url 'leave:mine' %}"{% if current == 'leave:mine' %} aria-current="page"{% endif %}>Leave</a>
-    <a href="{% url 'leave:team' %}"{% if current == 'leave:team' %} aria-current="page"{% endif %}>Team leave</a>
-    <a href="{% url 'leave:approvals' %}"{% if current == 'leave:approvals' or current == 'timesheets:approvals' or current == 'timesheets:review' %} aria-current="page"{% endif %}>Approvals</a>
-    <a href="{% url 'people:delegations' %}"{% if current == 'people:delegations' %} aria-current="page"{% endif %}>Delegation</a>
-    {% if perms.audit.view_auditevent %}<a href="{% url 'audit:log' %}"{% if current == 'audit:log' %} aria-current="page"{% endif %}>Audit log</a>{% endif %}
-    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
-  </nav>
-  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="secondary small">Log out</button></form>
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <a class="side-brand" href="{% url 'dashboard' %}">Workforce</a>
+
+    <div class="side-user">
+      <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+      <div class="who">
+        <div class="name">{{ user.get_full_name|default:user.username }}</div>
+        <div class="role">{{ user.employee.department|default:"Employee" }}</div>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="Main">
+      <ul>
+        <li><a href="{% url 'dashboard' %}"{% if current == 'dashboard' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</a></li>
+      </ul>
+
+      <p class="side-heading" id="nav-time">Time</p>
+      <ul aria-labelledby="nav-time">
+        <li><a href="{% url 'timesheets:week' %}"{% if current == 'timesheets:week' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Timesheet</a></li>
+        <li><a href="{% url 'timesheets:history' %}"{% if current == 'timesheets:history' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>History</a></li>
+      </ul>
+
+      <p class="side-heading" id="nav-leave">Leave</p>
+      <ul aria-labelledby="nav-leave">
+        <li><a href="{% url 'leave:mine' %}"{% if current == 'leave:mine' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>My leave</a></li>
+        <li><a href="{% url 'leave:team' %}"{% if current == 'leave:team' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Team leave</a></li>
+      </ul>
+
+      <p class="side-heading" id="nav-approvals">Approvals</p>
+      <ul aria-labelledby="nav-approvals">
+        <li><a href="{% url 'leave:approvals' %}"{% if current == 'leave:approvals' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Leave requests</a></li>
+        <li><a href="{% url 'timesheets:approvals' %}"{% if current == 'timesheets:approvals' or current == 'timesheets:review' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-sheet"/></svg>Timesheets</a></li>
+        <li><a href="{% url 'people:delegations' %}"{% if current == 'people:delegations' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>Delegation</a></li>
+      </ul>
+
+      {% if perms.audit.view_auditevent or user.is_staff %}
+      <p class="side-heading" id="nav-admin">Administration</p>
+      <ul aria-labelledby="nav-admin">
+        {% if perms.audit.view_auditevent %}<li><a href="{% url 'audit:log' %}"{% if current == 'audit:log' %} aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Audit log</a></li>{% endif %}
+        {% if user.is_staff %}<li><a href="{% url 'admin:index' %}"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>Admin site</a></li>{% endif %}
+      </ul>
+      {% endif %}
+    </nav>
+
+    <form method="post" action="{% url 'logout' %}" class="side-foot">{% csrf_token %}
+      <button class="side-logout"><svg class="icon" aria-hidden="true"><use href="#i-logout"/></svg>Log out</button>
+    </form>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
   {% endif %}
-</div></header>
+
+  <div class="content">
+    <header class="topbar">
+      {% if user.is_authenticated %}
+      <button type="button" class="menu-btn" id="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+      {% endif %}
+      <a class="topbar-brand" href="{% url 'dashboard' %}">Workforce</a>
+    </header>
+    <main class="wrap" id="main">
+      {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}"{% if 'error' in m.tags %} role="alert"{% else %} role="status"{% endif %}>{{ m }}</li>{% endfor %}</ul>{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
 {% endwith %}
-<main class="wrap" id="main">
-  {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}"{% if 'error' in m.tags %} role="alert"{% else %} role="status"{% endif %}>{{ m }}</li>{% endfor %}</ul>{% endif %}
-  {% block content %}{% endblock %}
-</main>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var button = document.getElementById('menu-toggle');
+    var sidebar = document.getElementById('sidebar');
+    var scrim = document.getElementById('scrim');
+    if (!button || !sidebar) return;
+
+    var narrow = window.matchMedia('(max-width: 900px)');
+
+    function isOpen() {
+      return narrow.matches ? root.classList.contains('sidebar-open') : !root.classList.contains('side-collapsed');
+    }
+    function sync() {
+      button.setAttribute('aria-expanded', String(isOpen()));
+      scrim.hidden = !(narrow.matches && root.classList.contains('sidebar-open'));
+    }
+    function close(returnFocus) {
+      root.classList.remove('sidebar-open');
+      sync();
+      if (returnFocus) button.focus();
+    }
+
+    button.addEventListener('click', function () {
+      if (narrow.matches) {
+        var open = !root.classList.contains('sidebar-open');
+        root.classList.toggle('sidebar-open', open);
+        sync();
+        if (open) { var first = sidebar.querySelector('a, button'); if (first) first.focus(); }
+      } else {
+        var collapsed = root.classList.toggle('side-collapsed');
+        try { localStorage.setItem('workforce.sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) {}
+        sync();
+      }
+    });
+
+    scrim.addEventListener('click', function () { close(false); });
+    sidebar.addEventListener('click', function (e) { if (narrow.matches && e.target.closest('a')) close(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && narrow.matches && root.classList.contains('sidebar-open')) close(true);
+    });
+    var onChange = function () { root.classList.remove('sidebar-open'); sync(); };
+    if (narrow.addEventListener) narrow.addEventListener('change', onChange); else narrow.addListener(onChange);
+    sync();
+  })();
+</script>
 </body>
 </html>
