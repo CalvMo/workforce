@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<div class="card">
+  <form method="get" style="display:flex; gap:1rem; align-items:end; flex-wrap:wrap">
+    <div><label for="action">Action</label>
+      <select name="action" id="action"><option value="">All actions</option>
+        {% for value, label in actions %}<option value="{{ value }}"{% if value == action %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></div>
+    <div><label for="employee">Person</label>
+      <select name="employee" id="employee"><option value="">Everyone</option>
+        {% for e in employees %}<option value="{{ e.pk }}"{% if e.pk|stringformat:"s" == employee %} selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select></div>
+    <div><button>Filter</button> <a class="btn secondary" href="{% url 'audit:log' %}">Reset</a></div>
+  </form>
+</div>
+
+<div class="card">
+<table><tr><th>When</th><th>Action</th><th>By</th><th>Concerns</th><th>Details</th></tr>
+{% for e in page %}<tr>
+  <td>{{ e.created_at|date:"Y-m-d H:i" }}</td>
+  <td>{{ e.get_action_display }}</td>
+  <td>{{ e.actor_name|default:"-" }}{% if e.basis %}<br><span class="muted">{{ e.get_basis_display }}{% if e.on_behalf_of_name %} for {{ e.on_behalf_of_name }}{% endif %}</span>{% endif %}</td>
+  <td>{{ e.subject_name|default:"-" }}</td>
+  <td>{{ e.summary }}{% if e.details.comment %}<br><span class="muted">"{{ e.details.comment }}"</span>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5" class="muted">No events match.</td></tr>{% endfor %}
+</table>
+{% if page.has_other_pages %}
+<p>{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&action={{ action }}&employee={{ employee }}">Newer</a>{% endif %}
+  Page {{ page.number }} of {{ page.paginator.num_pages }}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}&action={{ action }}&employee={{ employee }}">Older</a>{% endif %}</p>
+{% endif %}
+</div>
+{% endblock %}

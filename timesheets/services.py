@@ -5,9 +5,10 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+import audit.services as audit
 from leave.models import LeaveRequest
 from people.models import Employee
-from people.permissions import can_approve
+from people.permissions import approval_basis, can_approve
 from people.utils import is_working_day, week_start_for
 
 from .models import Timesheet, TimesheetEntry
@@ -65,17 +66,26 @@ def submit_timesheet(ts: Timesheet, by: Employee) -> Timesheet:
     ts.submitted_at = timezone.now()
     ts.decision_comment = ""
     ts.save()
+    audit.record(
+        audit.Action.TIMESHEET_SUBMITTED, actor=by, subject=ts.employee, target=ts,
+        summary=f"{by} submitted the timesheet for the week of {ts.week_start}",
+        week_start=ts.week_start, total_hours=ts.total_hours,
+    )
     return ts
 
 
+APPROVE_PERM = "timesheets.change_timesheet"
+
+
 def can_decide(approver: Employee, ts: Timesheet, user=None) -> bool:
-    return can_approve(approver, ts.employee, user, perm="timesheets.change_timesheet")
+    return can_approve(approver, ts.employee, user, perm=APPROVE_PERM)
 
 
 @transaction.atomic
 def decide_timesheet(ts: Timesheet, approver: Employee, approve: bool, comment="", user=None) -> Timesheet:
     ts = Timesheet.objects.select_for_update().get(pk=ts.pk)
-    if not can_decide(approver, ts, user):
+    basis = approval_basis(approver, ts.employee, user, perm=APPROVE_PERM)
+    if basis is None:
         raise PermissionDenied("You may not approve this timesheet.")
     if ts.status != Timesheet.Status.SUBMITTED:
         raise ValidationError("Only submitted timesheets can be approved or rejected.")
@@ -86,4 +96,11 @@ def decide_timesheet(ts: Timesheet, approver: Employee, approve: bool, comment="
     ts.decided_at = timezone.now()
     ts.decision_comment = comment
     ts.save()
+    verb = "approved" if approve else "rejected"
+    audit.record_decision(
+        audit.Action.TIMESHEET_APPROVED if approve else audit.Action.TIMESHEET_REJECTED,
+        actor=approver, subject=ts.employee, target=ts, basis=basis, comment=comment,
+        summary=f"{approver} {verb} {ts.employee}'s timesheet for the week of {ts.week_start}",
+        week_start=ts.week_start, total_hours=ts.total_hours,
+    )
     return ts

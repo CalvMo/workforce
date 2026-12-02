@@ -19,15 +19,30 @@ def delegators_for(approver: Employee, on=None):
     return ApprovalDelegation.objects.active_on(on).filter(delegate=approver).values_list("delegator_id", flat=True)
 
 
+BASIS_MANAGER = "manager"
+BASIS_DELEGATE = "delegate"
+BASIS_PERMISSION = "permission"
+
+
+def approval_basis(approver: Employee | None, subject: Employee, user=None, *, perm: str, on=None) -> str | None:
+    """
+    Why may `approver` (backed by `user`) decide on an item belonging to `subject`?
+    Returns "manager", "delegate" or "permission", or None when they may not.
+    """
+    if approver and approver.pk == subject.pk:
+        return None  # nobody approves their own items
+    if approver and approver.manages(subject):
+        return BASIS_MANAGER
+    if approver and subject.manager_id and subject.manager_id in set(delegators_for(approver, on)):
+        return BASIS_DELEGATE  # standing in for the subject's manager
+    if user and user.has_perm(perm):
+        return BASIS_PERMISSION
+    return None
+
+
 def can_approve(approver: Employee | None, subject: Employee, user=None, *, perm: str, on=None) -> bool:
     """May `approver` (backed by `user`) decide on an item belonging to `subject`?"""
-    if approver and approver.pk == subject.pk:
-        return False  # nobody approves their own items
-    if approver and approver.manages(subject):
-        return True
-    if approver and subject.manager_id and subject.manager_id in set(delegators_for(approver, on)):
-        return True  # standing in for the subject's manager
-    return bool(user and user.has_perm(perm))
+    return approval_basis(approver, subject, user, perm=perm, on=on) is not None
 
 
 def reports_q(approver: Employee, on=None, prefix: str = "employee") -> Q:

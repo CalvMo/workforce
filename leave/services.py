@@ -10,8 +10,9 @@ from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
+import audit.services as audit
 from people.models import Employee
-from people.permissions import can_approve
+from people.permissions import approval_basis, can_approve
 from people.utils import add_months, working_days_between
 
 from .models import LeaveLedgerEntry, LeaveRequest, LeaveType
@@ -102,17 +103,33 @@ def submit_request(employee: Employee, *, leave_type, start_date, end_date,
             )
 
     req.save()
+    audit.record(
+        audit.Action.LEAVE_SUBMITTED, actor=employee, subject=employee, target=req,
+        summary=f"{employee} requested {leave_type.name}, {start_date} to {end_date} ({req.days} days)",
+        leave_type=leave_type.name, start_date=start_date, end_date=end_date, days=req.days, reason=reason,
+    )
     return req
 
 
+APPROVE_PERM = "leave.change_leaverequest"
+
+
 def can_decide(approver: Employee, req: LeaveRequest, user=None) -> bool:
-    return can_approve(approver, req.employee, user, perm="leave.change_leaverequest")
+    return can_approve(approver, req.employee, user, perm=APPROVE_PERM)
+
+
+def _record_decision(action, req: LeaveRequest, actor: Employee, basis, summary, comment=""):
+    audit.record_decision(
+        action, actor=actor, subject=req.employee, target=req, basis=basis, summary=summary, comment=comment,
+        leave_type=req.leave_type.name, start_date=req.start_date, end_date=req.end_date, days=req.days,
+    )
 
 
 @transaction.atomic
 def approve_request(req: LeaveRequest, approver: Employee, comment="", user=None) -> LeaveRequest:
     req = LeaveRequest.objects.select_for_update().get(pk=req.pk)
-    if not can_decide(approver, req, user):
+    basis = approval_basis(approver, req.employee, user, perm=APPROVE_PERM)
+    if basis is None:
         raise PermissionDenied("You may not approve this request.")
     if req.status != LeaveRequest.Status.PENDING:
         raise ValidationError("Only pending requests can be approved.")
@@ -135,13 +152,18 @@ def approve_request(req: LeaveRequest, approver: Employee, comment="", user=None
             note=f"Leave {req.start_date} to {req.end_date}",
             created_by=getattr(approver, "user", None),
         )
+    _record_decision(
+        audit.Action.LEAVE_APPROVED, req, approver, basis,
+        f"{approver} approved {req.employee}'s {lt.name}, {req.start_date} to {req.end_date}", comment,
+    )
     return req
 
 
 @transaction.atomic
 def reject_request(req: LeaveRequest, approver: Employee, comment="", user=None) -> LeaveRequest:
     req = LeaveRequest.objects.select_for_update().get(pk=req.pk)
-    if not can_decide(approver, req, user):
+    basis = approval_basis(approver, req.employee, user, perm=APPROVE_PERM)
+    if basis is None:
         raise PermissionDenied("You may not reject this request.")
     if req.status != LeaveRequest.Status.PENDING:
         raise ValidationError("Only pending requests can be rejected.")
@@ -152,6 +174,10 @@ def reject_request(req: LeaveRequest, approver: Employee, comment="", user=None)
     req.decided_at = timezone.now()
     req.decision_comment = comment
     req.save()
+    _record_decision(
+        audit.Action.LEAVE_REJECTED, req, approver, basis,
+        f"{approver} rejected {req.employee}'s {req.leave_type.name}, {req.start_date} to {req.end_date}", comment,
+    )
     return req
 
 
@@ -159,7 +185,8 @@ def reject_request(req: LeaveRequest, approver: Employee, comment="", user=None)
 def cancel_request(req: LeaveRequest, by: Employee, user=None) -> LeaveRequest:
     req = LeaveRequest.objects.select_for_update().get(pk=req.pk)
     is_owner = by and by.pk == req.employee_id
-    if not (is_owner or can_decide(by, req, user)):
+    basis = None if is_owner else approval_basis(by, req.employee, user, perm=APPROVE_PERM)
+    if not (is_owner or basis):
         raise PermissionDenied("You may not cancel this request.")
     if req.status not in (LeaveRequest.Status.PENDING, LeaveRequest.Status.APPROVED):
         raise ValidationError("This request can no longer be cancelled.")
@@ -174,6 +201,10 @@ def cancel_request(req: LeaveRequest, by: Employee, user=None) -> LeaveRequest:
         )
     req.status = LeaveRequest.Status.CANCELLED
     req.save()
+    _record_decision(
+        audit.Action.LEAVE_CANCELLED, req, by, basis or "",
+        f"{by} cancelled {req.employee}'s {req.leave_type.name}, {req.start_date} to {req.end_date}",
+    )
     return req
 
 

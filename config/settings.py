@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "people",
     "leave",
     "timesheets",
+    "audit",
 ]
 
 MIDDLEWARE = [

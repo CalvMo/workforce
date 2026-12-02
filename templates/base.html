@@ -46,6 +46,7 @@
     <a href="{% url 'leave:team' %}">Team leave</a>
     <a href="{% url 'leave:approvals' %}">Approvals</a>
     <a href="{% url 'people:delegations' %}">Delegation</a>
+    {% if perms.audit.view_auditevent %}<a href="{% url 'audit:log' %}">Audit log</a>{% endif %}
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
     <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button class="secondary" style="padding:.2rem .6rem">Log out</button></form>
   {% endif %}

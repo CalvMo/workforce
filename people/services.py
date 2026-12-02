@@ -2,6 +2,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+import audit.services as audit
+
 from .models import ApprovalDelegation, Employee
 
 
@@ -26,9 +28,15 @@ def create_delegation(delegator: Employee, delegate: Employee, start_date, end_d
     if overlap:
         raise ValidationError(f"You already delegate to {delegate} during part of this period.")
 
-    return ApprovalDelegation.objects.create(
+    delegation = ApprovalDelegation.objects.create(
         delegator=delegator, delegate=delegate, start_date=start_date, end_date=end_date
     )
+    audit.record(
+        audit.Action.DELEGATION_CREATED, actor=delegator, subject=delegator, target=delegation,
+        summary=f"{delegator} delegated approvals to {delegate}, {start_date} to {end_date}",
+        delegate=str(delegate), start_date=start_date, end_date=end_date,
+    )
+    return delegation
 
 
 @transaction.atomic
@@ -43,4 +51,9 @@ def revoke_delegation(delegation: ApprovalDelegation, by: Employee, user=None) -
         raise ValidationError("This delegation has already ended.")
     delegation.revoked_at = timezone.now()
     delegation.save(update_fields=["revoked_at"])
+    audit.record(
+        audit.Action.DELEGATION_REVOKED, actor=by, subject=delegation.delegator, target=delegation,
+        summary=f"{by} revoked the delegation from {delegation.delegator} to {delegation.delegate}",
+        delegate=str(delegation.delegate), start_date=delegation.start_date, end_date=delegation.end_date,
+    )
     return delegation
