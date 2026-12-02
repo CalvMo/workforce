@@ -39,6 +39,19 @@
 
 {% with current=request.resolver_match.view_name %}
 <div class="shell">
+  <header class="topbar">
+    <a class="topbar-brand" href="{% url 'dashboard' %}"><img src="{% static 'img/logo.png' %}" alt="" width="42" height="42"><span>Workforce</span></a>
+    {% if user.is_authenticated %}
+    <div class="topbar-user">
+      <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
+      <div class="who">
+        <div class="name">{{ user.get_full_name|default:user.username }}</div>
+        <div class="role">{{ user.employee.department|default:"Employee" }}</div>
+      </div>
+    </div>
+    {% endif %}
+  </header>
+  <div class="body">
   {% if user.is_authenticated %}
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="side-head">
@@ -89,27 +102,18 @@
   {% endif %}
 
   <div class="content">
-    <header class="topbar">
-      {% if user.is_authenticated %}
+    {% if user.is_authenticated %}
+    <div class="content-bar">
       <button type="button" class="menu-btn" data-menu-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
         <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
       </button>
-      {% endif %}
-      <a class="topbar-brand" href="{% url 'dashboard' %}"><img src="{% static 'img/logo.png' %}" alt="" width="42" height="42"><span>Workforce</span></a>
-      {% if user.is_authenticated %}
-      <div class="topbar-user">
-        <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
-        <div class="who">
-          <div class="name">{{ user.get_full_name|default:user.username }}</div>
-          <div class="role">{{ user.employee.department|default:"Employee" }}</div>
-        </div>
-      </div>
-      {% endif %}
-    </header>
+    </div>
+    {% endif %}
     <main class="wrap" id="main">
       {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}"{% if 'error' in m.tags %} role="alert"{% else %} role="status"{% endif %}>{{ m }}</li>{% endfor %}</ul>{% endif %}
       {% block content %}{% endblock %}
     </main>
+  </div>
   </div>
 </div>
 {% endwith %}
@@ -118,7 +122,7 @@
   (function () {
     var root = document.documentElement;
     var buttons = document.querySelectorAll('[data-menu-toggle]');
-    var topButton = document.querySelector('.topbar [data-menu-toggle]');
+    var topButton = document.querySelector('.content-bar [data-menu-toggle]');
     var sideButton = document.querySelector('.sidebar [data-menu-toggle]');
     var sidebar = document.getElementById('sidebar');
     var scrim = document.getElementById('scrim');

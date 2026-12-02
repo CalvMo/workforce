@@ -96,6 +96,7 @@ p { margin: 0 0 .75rem; }
 
 :root {
   --side-w: 16.5rem;
+  --topbar-h: 3.75rem;
   --side-bg: #0f1b33;
   --side-ink: #cbd5e1;
   --side-muted: #8da0bd;
@@ -109,14 +110,15 @@ p { margin: 0 0 .75rem; }
   :root { --side-bg: #0a1120; --side-line: rgb(255 255 255 / 8%); }
 }
 
-.shell { display: flex; min-height: 100vh; }
+.shell { display: flex; flex-direction: column; min-height: 100vh; }
+.body { display: flex; flex: 1 1 auto; min-width: 0; }
 .content { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 
 .icon { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .sidebar {
   flex: 0 0 var(--side-w); width: var(--side-w);
-  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
+  position: sticky; top: var(--topbar-h); height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h)); overflow-y: auto;
   display: flex; flex-direction: column; padding: 1rem .75rem;
   background: var(--side-bg); color: var(--side-ink); border-right: 1px solid var(--side-line);
 }
@@ -169,8 +171,8 @@ p { margin: 0 0 .75rem; }
 }
 
 .topbar {
-  position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: .5rem;
-  min-height: 3.75rem; padding: .35rem var(--gutter);
+  position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: .5rem;
+  height: var(--topbar-h); padding: .35rem var(--gutter) .35rem .75rem;
   background: var(--surface); border-bottom: 1px solid var(--line);
 }
 .topbar-brand {
@@ -189,26 +191,29 @@ p { margin: 0 0 .75rem; }
 .sidebar .menu-btn { color: var(--side-ink); }
 .sidebar .menu-btn:hover { background: var(--side-hover); color: #fff; }
 .js .sidebar .menu-btn { display: inline-flex; }
-.js.side-collapsed .topbar .menu-btn { display: inline-flex; }
+.content-bar { display: none; padding: .5rem var(--gutter) 0; }
+.js.side-collapsed .content-bar { display: block; }
+.js.side-collapsed .content-bar .menu-btn { display: inline-flex; }
 .side-collapsed .sidebar { display: none; }
 
 .scrim { display: none; }
 
 @media (max-width: 900px) {
   /* Without JavaScript the sidebar simply stacks above the content. */
-  .shell { flex-direction: column; }
+  .body { flex-direction: column; }
   .sidebar { position: static; width: auto; height: auto; flex: none; }
-  .js .topbar .menu-btn { display: inline-flex; }
+  .js .content-bar { display: block; }
+  .js .content-bar .menu-btn { display: inline-flex; }
 
   .js .sidebar {
-    position: fixed; inset: 0 auto 0 0; z-index: 40; height: 100vh; height: 100dvh;
+    position: fixed; inset: var(--topbar-h) auto 0 0; z-index: 40; height: auto;
     width: min(var(--side-w), 86vw);
     transform: translateX(-102%); visibility: hidden;
     box-shadow: 0 0 0 1px var(--side-line), 8px 0 24px rgb(0 0 0 / 35%);
   }
   .js.sidebar-open .sidebar { transform: none; visibility: visible; }
   .js.side-collapsed .sidebar { display: flex; }
-  .js .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgb(2 6 23 / 55%); }
+  .js .scrim { display: block; position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 30; background: rgb(2 6 23 / 55%); }
   .js .scrim[hidden] { display: none; }
 }
 

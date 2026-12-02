@@ -19,7 +19,7 @@ class SidebarTests(TestCase):
         self.login()
         page = self.client.get(reverse("dashboard")).content.decode()
         top, sidebar = page.index('class="topbar-user"'), page.index('id="sidebar"')
-        self.assertGreater(top, page.index("</aside>"))  # after the sidebar, i.e. in the top bar
+        self.assertLess(top, sidebar)  # in the top bar, which comes before the sidebar
         self.assertNotIn("Emp", page[sidebar:page.index("</aside>")])
         self.assertIn("Emp", page[top:page.index("</header>", top)])
 
@@ -42,10 +42,13 @@ class SidebarTests(TestCase):
         self.assertLess(sidebar_html.index("data-menu-toggle"), sidebar_html.index("side-nav"))
         self.assertNotIn("topbar-brand", sidebar_html)
 
-        # The app name with its logo is in the top bar. A second hamburger there reopens a hidden sidebar.
+        # The app name with its logo is pinned in the full-width top bar, ahead of the sidebar.
         self.assertIn('class="topbar-brand"', header_html)
         self.assertIn("img/logo.png", header_html)
         self.assertIn("<span>Workforce</span>", header_html)
+        self.assertLess(page.index('<header class="topbar">'), page.index('id="sidebar"'))
+        self.assertNotIn("menu-btn", header_html)  # the menu button sits below the header, not in it
+        self.assertIn('class="content-bar"', page)  # a second one reopens a hidden sidebar
         self.assertEqual(page.count('<button type="button" class="menu-btn"'), 2)  # one per place
 
     def test_logo_is_served_and_used_as_the_favicon(self):
