@@ -93,6 +93,18 @@ class SidebarTests(TestCase):
         self.assertContains(resp, "img/logo.png")  # the logo still shows when signed out
         self.assertContains(resp, "Sign in")
 
+    def test_theme_toggle_is_offered_and_css_honours_the_override(self):
+        self.login()
+        page = self.client.get(reverse("dashboard")).content.decode()
+        self.assertIn('id="theme-toggle"', page)
+        self.assertIn("workforce.theme", page)
+        css = open(finders.find("css/app.css"), encoding="utf-8").read()
+        self.assertIn(':root[data-theme="dark"]', css)
+        self.assertIn(':root:not([data-theme="light"])', css)
+        # signed-out pages can switch theme too
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("login")), 'id="theme-toggle"')
+
     def test_stylesheet_is_served_and_linked(self):
         self.login()
         self.assertContains(self.client.get(reverse("dashboard")), "css/app.css")
