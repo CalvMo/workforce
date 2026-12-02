@@ -15,6 +15,12 @@
     <div><a href="{% url 'leave:approvals' %}">{{ pending_leave }} leave request{{ pending_leave|pluralize }}</a></div>
     <div><a href="{% url 'timesheets:approvals' %}">{{ pending_ts }} timesheet{{ pending_ts|pluralize }}</a></div></div>
   {% endif %}
+  {% if covering or delegated_away %}
+  <div class="card"><div class="muted">Approval delegation</div>
+    {% for d in covering %}<div>Covering for <strong>{{ d.delegator }}</strong> until {{ d.end_date }}</div>{% endfor %}
+    {% for d in delegated_away %}<div>Your approvals are with <strong>{{ d.delegate }}</strong> until {{ d.end_date }}</div>{% endfor %}
+    <div><a href="{% url 'people:delegations' %}">Manage</a></div></div>
+  {% endif %}
 </div>
 <div class="card"><h2>Upcoming leave</h2>
 {% if upcoming %}<table><tr><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>Status</th></tr>

@@ -23,6 +23,8 @@
     .pill { display:inline-block; padding:.05rem .5rem; border-radius:99px; font-size:.8rem; background:#eef2f7; }
     .pill.approved { background:#dcfce7; color:var(--ok); } .pill.pending, .pill.submitted { background:#fef3c7; color:var(--warn); }
     .pill.rejected { background:#fee2e2; color:var(--bad); } .pill.cancelled { background:#f3f4f6; color:var(--muted); }
+    .pill.active { background:#dcfce7; color:var(--ok); } .pill.upcoming { background:#e0f2fe; color:var(--brand); }
+    .pill.ended, .pill.revoked { background:#f3f4f6; color:var(--muted); }
     .muted { color:var(--muted); } .big { font-size:1.8rem; font-weight:700; }
     form p { margin:.5rem 0; } label { display:block; font-weight:600; font-size:.9rem; }
     input, select, textarea { font:inherit; padding:.35rem .5rem; border:1px solid #cbd5e1; border-radius:6px; max-width:100%; }
@@ -43,6 +45,7 @@
     <a href="{% url 'leave:mine' %}">Leave</a>
     <a href="{% url 'leave:team' %}">Team leave</a>
     <a href="{% url 'leave:approvals' %}">Approvals</a>
+    <a href="{% url 'people:delegations' %}">Delegation</a>
     {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
     <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button class="secondary" style="padding:.2rem .6rem">Log out</button></form>
   {% endif %}

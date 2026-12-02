@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Department(models.Model):
@@ -41,3 +42,56 @@ class Employee(models.Model):
 
     def manages(self, other: "Employee") -> bool:
         return other.manager_id == self.pk
+
+
+class ApprovalDelegationQuerySet(models.QuerySet):
+    def active_on(self, day=None):
+        """Delegations that are in force on `day` (default today): not revoked and within the window."""
+        day = day or timezone.localdate()
+        return self.filter(revoked_at__isnull=True, start_date__lte=day, end_date__gte=day)
+
+
+class ApprovalDelegation(models.Model):
+    """
+    A manager hands their approval authority to a colleague for a date range (for example while on leave).
+
+    The delegate may decide on the delegator's direct reports. It is not transitive (a delegate cannot
+    re-delegate), and the usual rule that nobody decides on their own items still applies to the delegate.
+    """
+
+    delegator = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="delegations_given")
+    delegate = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="delegations_received")
+    start_date = models.DateField()
+    end_date = models.DateField(help_text="Inclusive.")
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = ApprovalDelegationQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-start_date", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(end_date__gte=models.F("start_date")), name="delegation_end_after_start"
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(delegator=models.F("delegate")), name="delegation_not_to_self"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.delegator} → {self.delegate} ({self.start_date} to {self.end_date})"
+
+    @property
+    def is_revoked(self):
+        return self.revoked_at is not None
+
+    def status_on(self, day=None) -> str:
+        day = day or timezone.localdate()
+        if self.is_revoked:
+            return "revoked"
+        if day < self.start_date:
+            return "upcoming"
+        if day > self.end_date:
+            return "ended"
+        return "active"
