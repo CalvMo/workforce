@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card"><h1>No employee profile</h1>
-<p>Your login is not linked to an employee record yet. Ask HR or an administrator to create one for you in the admin site.</p></div>
+<div class="card">
+{% if ended %}<h1>Access has ended</h1>
+<p>Your employment record has an end date that has passed, so this account can no longer use Workforce. Contact HR if you think this is a mistake.</p>
+{% else %}<h1>No employee profile</h1>
+<p>Your login is not linked to an employee record yet. Ask HR or an administrator to create one for you in the admin site.</p>{% endif %}</div>
 {% endblock %}

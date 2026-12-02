@@ -14,6 +14,8 @@ def employee_required(view):
             request.employee = request.user.employee
         except Employee.DoesNotExist:
             return render(request, "no_employee.html", status=403)
+        if not request.employee.is_employed():
+            return render(request, "no_employee.html", {"ended": True}, status=403)
         return view(request, *args, **kwargs)
 
     return wrapper

@@ -21,6 +21,8 @@ class AuditEvent(models.Model):
         TIMESHEET_REJECTED = "timesheet.rejected", "Timesheet rejected"
         DELEGATION_CREATED = "delegation.created", "Delegation created"
         DELEGATION_REVOKED = "delegation.revoked", "Delegation revoked"
+        LEAVE_ADJUSTED = "leave.adjusted", "Leave balance adjusted"
+        EMPLOYEE_MANAGER_CHANGED = "employee.manager_changed", "Reporting line changed"
 
     class Basis(models.TextChoices):
         MANAGER = "manager", "As manager"

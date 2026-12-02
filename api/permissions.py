@@ -16,4 +16,7 @@ class IsEmployee(BasePermission):
             request.employee = user.employee
         except Employee.DoesNotExist:
             return False
+        if not request.employee.is_employed():
+            self.message = "Your employment has ended, so API access is closed."
+            return False
         return True

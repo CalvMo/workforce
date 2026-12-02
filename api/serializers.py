@@ -4,6 +4,7 @@ from audit.feed import PRESENTATION
 from audit.models import AuditEvent
 from leave.models import LeaveRequest, LeaveType
 from people.models import Employee
+from people.roles import roles_for
 from timesheets import services as ts_services
 from timesheets.models import Project, Timesheet, TimesheetEntry
 
@@ -21,11 +22,15 @@ class MeSerializer(EmployeeBriefSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
     manager = EmployeeBriefSerializer(read_only=True)
     is_manager = serializers.BooleanField(read_only=True)
+    roles = serializers.SerializerMethodField()
 
     class Meta(EmployeeBriefSerializer.Meta):
         fields = EmployeeBriefSerializer.Meta.fields + [
-            "username", "manager", "is_manager", "start_date", "standard_hours_per_day",
+            "username", "manager", "is_manager", "roles", "start_date", "standard_hours_per_day",
         ]
+
+    def get_roles(self, obj):
+        return [r.key for r in roles_for(obj, self.context["request"].user)]
 
 
 # ---------------------------------------------------------------- leave

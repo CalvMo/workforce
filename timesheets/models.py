@@ -45,6 +45,7 @@ class Timesheet(models.Model):
 
     class Meta:
         ordering = ["-week_start"]
+        permissions = [("approve_any_timesheet", "Can decide on any employee's timesheet (HR)")]
         constraints = [
             models.UniqueConstraint(fields=["employee", "week_start"], name="one_timesheet_per_week")
         ]

@@ -112,6 +112,7 @@ class LeaveRequest(models.Model):
 
     class Meta:
         ordering = ["-start_date"]
+        permissions = [("approve_any_leaverequest", "Can decide on any employee's leave (HR)")]
 
     def __str__(self):
         return f"{self.employee} {self.leave_type.code} {self.start_date} to {self.end_date}"

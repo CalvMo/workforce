@@ -2,11 +2,15 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from people.decorators import employee_required
-from people.permissions import approvable_by
+from people.models import Employee
+from people.permissions import approvable_by, reports_q
 
 from . import services
 from .forms import DecisionForm, LeaveRequestForm
@@ -57,7 +61,22 @@ def cancel(request, pk):
         messages.success(request, "Leave request cancelled.")
     except (ValidationError, PermissionDenied) as exc:
         messages.error(request, _errors(exc))
-    return redirect(request.POST.get("next") or "leave:mine")
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        target = "leave:mine"
+    return redirect(target)
+
+
+@login_required
+@employee_required
+def attachment(request, pk):
+    """Supporting documents (often medical certificates) go only to the employee and those who may decide."""
+    req = get_object_or_404(LeaveRequest, pk=pk)
+    if not (req.employee_id == request.employee.pk or services.can_decide(request.employee, req, request.user)):
+        raise PermissionDenied
+    if not req.attachment:
+        raise Http404("This request has no attachment.")
+    return FileResponse(req.attachment.open("rb"), as_attachment=True, filename=req.attachment.name.rsplit("/", 1)[-1])
 
 
 @login_required
@@ -67,7 +86,7 @@ def approvals(request):
     qs = LeaveRequest.objects.filter(status=LeaveRequest.Status.PENDING).select_related(
         "employee__user", "leave_type"
     )
-    qs = approvable_by(qs, emp, request.user, perm="leave.change_leaverequest")
+    qs = approvable_by(qs, emp, request.user, perm=services.APPROVE_PERM)
     rows = [{"req": r, "available": services.available_balance(r.employee, r.leave_type)
              if r.leave_type.tracks_balance else None} for r in qs]
     return render(request, "leave/approvals.html", {"rows": rows, "form": DecisionForm()})
@@ -98,9 +117,14 @@ def decide(request, pk):
 def team_calendar(request):
     """Approved and pending leave for the user's team (their reports, peers and themselves)."""
     emp = request.employee
-    team_filter = Q(employee=emp) | Q(employee__manager=emp)
+    reports = reports_q(emp, timezone.localdate())
+    team_filter = Q(employee=emp) | reports
     if emp.manager_id:
         team_filter |= Q(employee__manager_id=emp.manager_id)
     qs = (LeaveRequest.objects.filter(team_filter, status__in=["pending", "approved"])
           .select_related("employee__user", "leave_type").order_by("start_date"))
-    return render(request, "leave/team.html", {"requests": qs})
+    # Peers only learn that someone is away. The type of leave (sick leave especially) is private to the
+    # employee and the people who approve for them.
+    report_ids = set(Employee.objects.filter(reports_q(emp, timezone.localdate(), prefix="")).values_list("pk", flat=True))
+    rows = [(r, r.employee_id == emp.pk or r.employee_id in report_ids) for r in qs]
+    return render(request, "leave/team.html", {"rows": rows})

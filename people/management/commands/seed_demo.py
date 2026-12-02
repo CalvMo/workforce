@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
@@ -15,7 +16,7 @@ DEMO_PASSWORD = "demo12345"
 
 
 class Command(BaseCommand):
-    help = "Create demo leave types, projects and users (admin, manager, two staff)."
+    help = "Create demo leave types, projects and users (admin, manager, two staff, HR and auditor)."
 
     @transaction.atomic
     def handle(self, *args, **opts):
@@ -65,6 +66,12 @@ class Command(BaseCommand):
         make("staff1", "Sipho", "Dlamini", "E002", manager=mgr)
         make("staff2", "Anika", "van der Merwe", "E003", manager=mgr)
 
+        # Permission-backed roles: HR decides for anyone, the auditor can read the audit log.
+        hr = make("hr", "Nomsa", "Khumalo", "E004", manager=boss)
+        auditor = make("auditor", "Pieter", "Botha", "E005", manager=boss)
+        hr.user.groups.add(Group.objects.get(name="HR"))
+        auditor.user.groups.add(Group.objects.get(name="Auditor"))
+
         # Back-fill accruals and cycle grants so balances are realistic.
         d = start
         while d <= timezone.localdate():
@@ -76,5 +83,5 @@ class Command(BaseCommand):
             d = nxt
 
         self.stdout.write(self.style.SUCCESS(
-            f"Demo data ready. Users: admin, manager, staff1, staff2. Password: {DEMO_PASSWORD}"
+            f"Demo data ready. Users: admin, manager, staff1, staff2, hr, auditor. Password: {DEMO_PASSWORD}"
         ))

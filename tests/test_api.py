@@ -186,7 +186,7 @@ class LeaveApiTests(ApiCase):
 
     def test_hr_permission_holder_can_decide_for_anyone(self):
         rid = self.submit_leave().json()["id"]
-        self.stranger.user.user_permissions.add(Permission.objects.get(codename="change_leaverequest"))
+        self.stranger.user.user_permissions.add(Permission.objects.get(codename="approve_any_leaverequest"))
         self.assertEqual(self.post("leave-request-approve", self.stranger, {}, rid).status_code, 200)
 
     def test_delegate_can_decide_while_the_delegation_is_active(self):

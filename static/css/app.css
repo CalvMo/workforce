@@ -421,3 +421,12 @@ td textarea { max-width: 100%; min-width: 11rem; }
 .feed-text { margin: 0; overflow-wrap: anywhere; }
 .feed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .3rem 0 0; color: var(--muted); font-size: .85rem; }
 .feed-quote { margin: .4rem 0 0; padding-left: .75rem; border-left: 3px solid var(--line); color: var(--muted); font-style: italic; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ role-aware dashboard */
+.section-title { margin: 1.5rem 0 .6rem; color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.roles { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; }
+.role-chip {
+  display: inline-block; padding: .1rem .6rem; border-radius: 99px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink); font-size: .78rem; font-weight: 600;
+}
+.role-admin, .role-hr, .role-auditor { background: var(--tint); border-color: transparent; color: var(--link); }

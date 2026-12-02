@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -39,6 +40,19 @@ class Employee(models.Model):
     @property
     def is_manager(self):
         return self.direct_reports.exists()
+
+    def clean(self):
+        """A reporting line must be a tree: nobody manages themselves or anyone above them."""
+        seen, boss = {self.pk}, self.manager
+        while boss is not None:
+            if boss.pk in seen:
+                raise ValidationError({"manager": "This would create a loop in the reporting line."})
+            seen.add(boss.pk)
+            boss = boss.manager
+
+    def is_employed(self, on=None) -> bool:
+        """False once the employee's last day has passed; they then lose access to the app."""
+        return self.end_date is None or self.end_date >= (on or timezone.localdate())
 
     def manages(self, other: "Employee") -> bool:
         return other.manager_id == self.pk

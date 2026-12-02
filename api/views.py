@@ -2,6 +2,7 @@ from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import FileResponse, Http404
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
@@ -54,7 +55,7 @@ class MeView(APIView):
     permission_classes = [IsEmployee]
 
     def get(self, request):
-        return Response(s.MeSerializer(request.employee).data)
+        return Response(s.MeSerializer(request.employee, context={"request": request}).data)
 
 
 # ---------------------------------------------------------------- leave
@@ -125,6 +126,14 @@ class LeaveRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         return self._decide(request, leave_services.reject_request)
+
+    @action(detail=True, methods=["get"])
+    def attachment(self, request, pk=None):
+        """Download the supporting document. Same audience as the web app: the employee and their approvers."""
+        req = self.get_object()
+        if not req.attachment:
+            raise Http404("This request has no attachment.")
+        return FileResponse(req.attachment.open("rb"), as_attachment=True, filename=req.attachment.name.rsplit("/", 1)[-1])
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):

@@ -5,17 +5,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from audit.feed import feed_for, tone
-from leave.models import LeaveRequest
-from leave.services import balance_summary
-from timesheets.models import Timesheet
-from timesheets.services import expected_hours, get_or_create_week
 
+from . import dashboard as dashboard_data
 from . import services
 from .decorators import employee_required
 from .forms import DelegationForm
 from .models import ApprovalDelegation
-from .permissions import reports_q
 
 
 def _errors(exc):
@@ -25,25 +20,7 @@ def _errors(exc):
 @login_required
 @employee_required
 def dashboard(request):
-    emp = request.employee
-    today = timezone.localdate()
-    ts = get_or_create_week(emp, today)
-    scope = reports_q(emp, today)
-    pending_leave = LeaveRequest.objects.filter(scope, status="pending").exclude(employee=emp).count()
-    pending_ts = Timesheet.objects.filter(scope, status="submitted").exclude(employee=emp).count()
-    upcoming = emp.leave_requests.filter(end_date__gte=today, status__in=["pending", "approved"]).select_related("leave_type")[:5]
-    delegations = ApprovalDelegation.objects.active_on(today).select_related("delegator__user", "delegate__user")
-    return render(request, "dashboard.html", {
-        "balances": balance_summary(emp),
-        "ts": ts,
-        "expected": expected_hours(ts),
-        "pending_leave": pending_leave,
-        "pending_ts": pending_ts,
-        "upcoming": upcoming,
-        "recent": [(e, tone(e.action)) for e in feed_for(emp, request.user)[:5]],
-        "covering": delegations.filter(delegate=emp),
-        "delegated_away": delegations.filter(delegator=emp),
-    })
+    return render(request, "dashboard.html", dashboard_data.build(request.employee, request.user))
 
 
 @login_required

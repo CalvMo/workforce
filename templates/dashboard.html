@@ -1,20 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Dashboard
-<div class="card"><h2>Recent activity</h2>
-{% if recent %}<ol class="feed">{% for e, tone in recent %}{% include "audit/_event.html" %}{% endfor %}</ol>
-<p style="margin:.75rem 0 0"><a href="{% url 'activity' %}">See all activity</a></p>
-{% else %}<p class="muted">Nothing yet. Your requests, approvals and timesheet submissions will show up here.</p>{% endif %}
-</div>
-{% endblock %}
+{% block title %}Dashboard{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>Hello, {{ request.employee }}</h1><p class="sub">Here is where things stand.</p></div>
+  <div>
+    <h1>Hello, {{ request.employee }}</h1>
+    <p class="sub">Here is where things stand.</p>
+    <p class="roles" aria-label="Your roles">{% for r in roles %}<span class="role-chip role-{{ r.key }}">{{ r.label }}</span>{% endfor %}</p>
+  </div>
   <div class="actions">
     <a class="btn" href="{% url 'timesheets:week' %}">Log time</a>
     <a class="btn secondary" href="{% url 'leave:mine' %}">Apply for leave</a>
   </div>
 </div>
 
+<h2 class="section-title">Your work</h2>
 <div class="grid">
   {% for b in balances %}
   <div class="card stat"><div class="label">{{ b.leave_type.name }}</div>
@@ -24,7 +23,7 @@
   <div class="card stat"><div class="label">This week's timesheet</div>
     <div class="value">{{ ts.total_hours }} <span class="muted" style="font-size:1rem;font-weight:500">of {{ expected }} h</span></div>
     <div class="meta"><span class="pill {{ ts.status }}">{{ ts.get_status_display }}</span> <a href="{% url 'timesheets:week' %}">Open</a></div></div>
-  {% if pending_leave or pending_ts %}
+  {% if pending_leave is not None %}
   <div class="card stat"><div class="label">Waiting for you</div>
     <div class="meta"><a href="{% url 'leave:approvals' %}"><strong>{{ pending_leave }}</strong> leave request{{ pending_leave|pluralize }}</a></div>
     <div class="meta"><a href="{% url 'timesheets:approvals' %}"><strong>{{ pending_ts }}</strong> timesheet{{ pending_ts|pluralize }}</a></div></div>
@@ -37,9 +36,74 @@
   {% endif %}
 </div>
 
-<div class="card"><h2>Upcoming leave</h2>
+{% if team %}
+<h2 class="section-title">Your team</h2>
+<div class="grid">
+  <div class="card stat"><div class="label">People you approve for</div><div class="value">{{ team.size }}</div>
+    <div class="meta"><a href="{% url 'leave:team' %}">Team leave calendar</a></div></div>
+  <div class="card stat"><div class="label">Away today</div><div class="value">{{ team.away_today|length }}</div>
+    {% for r in team.away_today %}<div class="meta">{{ r.employee }}, back {{ r.end_date|date:"j M" }}</div>{% endfor %}</div>
+  <div class="card stat"><div class="label">No timesheet for last week</div><div class="value">{{ team.missing_count }}</div>
+    {% for e in team.missing %}<div class="meta">{{ e }}</div>{% endfor %}</div>
+</div>
+{% if team.upcoming %}
+<div class="card"><h2>Team leave, next 14 days</h2>
+<div class="table-wrap"><table><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>Status</th></tr>
+{% for r in team.upcoming %}<tr><td>{{ r.employee }}</td><td>{{ r.leave_type }}</td><td>{{ r.start_date }}</td><td>{{ r.end_date }}</td><td class="num">{{ r.days }}</td><td><span class="pill {{ r.status }}">{{ r.get_status_display }}</span></td></tr>{% endfor %}
+</table></div></div>
+{% endif %}
+{% endif %}
+
+{% if org %}
+<h2 class="section-title">People operations</h2>
+<div class="grid">
+  <div class="card stat"><div class="label">Headcount</div><div class="value">{{ org.headcount }}</div>
+    <div class="meta">{{ org.away_today }} away today</div></div>
+  <div class="card stat"><div class="label">Pending across the company</div>
+    <div class="meta"><strong>{{ org.pending_leave }}</strong> leave request{{ org.pending_leave|pluralize }}</div>
+    <div class="meta"><strong>{{ org.pending_ts }}</strong> timesheet{{ org.pending_ts|pluralize }}</div></div>
+  <div class="card stat"><div class="label">No timesheet for last week</div><div class="value">{{ org.missing_count }}</div></div>
+  <div class="card stat"><div class="label">No manager set</div><div class="value">{{ org.no_manager }}</div>
+    <div class="meta">HR is the only approver for these people</div></div>
+</div>
+{% endif %}
+
+{% if governance %}
+<h2 class="section-title">Governance, last 7 days</h2>
+<div class="grid">
+  <div class="card stat"><div class="label">Audit events</div><div class="value">{{ governance.events }}</div>
+    <div class="meta"><a href="{% url 'audit:log' %}">Open the audit log</a></div></div>
+  <div class="card stat"><div class="label">Rejections</div><div class="value">{{ governance.rejections }}</div></div>
+  <div class="card stat"><div class="label">Decisions outside the reporting line</div>
+    <div class="meta"><strong>{{ governance.delegated }}</strong> by a delegate</div>
+    <div class="meta"><strong>{{ governance.by_permission }}</strong> by permission (HR or admin)</div></div>
+  <div class="card stat"><div class="label">Changes to review</div>
+    <div class="meta"><strong>{{ governance.adjustments }}</strong> balance adjustment{{ governance.adjustments|pluralize }}</div>
+    <div class="meta"><strong>{{ governance.reporting_changes }}</strong> reporting-line change{{ governance.reporting_changes|pluralize }}</div></div>
+</div>
+{% endif %}
+
+{% if admin %}
+<h2 class="section-title">Administration</h2>
+<div class="grid">
+  <div class="card stat"><div class="label">Logins with no employee record</div><div class="value">{{ admin.users_without_employee|length }}</div>
+    {% for u in admin.users_without_employee %}<div class="meta">{{ u }}</div>{% endfor %}
+    <div class="meta"><a href="{% url 'admin:index' %}">Open admin site</a></div></div>
+  <div class="card stat"><div class="label">Former employees still active</div><div class="value">{{ admin.former_still_active|length }}</div>
+    {% for e in admin.former_still_active %}<div class="meta">{{ e }}, left {{ e.end_date }}</div>{% endfor %}
+    <div class="meta">They are blocked from the app, but their login should be switched off.</div></div>
+</div>
+{% endif %}
+
+<div class="card"><h2>Your upcoming leave</h2>
 {% if upcoming %}<div class="table-wrap"><table><tr><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>Status</th></tr>
 {% for r in upcoming %}<tr><td>{{ r.leave_type }}</td><td>{{ r.start_date }}</td><td>{{ r.end_date }}</td><td class="num">{{ r.days }}</td><td><span class="pill {{ r.status }}">{{ r.get_status_display }}</span></td></tr>{% endfor %}
 </table></div>{% else %}<p class="muted">Nothing booked. <a href="{% url 'leave:mine' %}">Apply for leave</a></p>{% endif %}
+</div>
+
+<div class="card"><h2>Recent activity</h2>
+{% if recent %}<ol class="feed">{% for e, tone in recent %}{% include "audit/_event.html" %}{% endfor %}</ol>
+<p style="margin:.75rem 0 0"><a href="{% url 'activity' %}">See all activity</a></p>
+{% else %}<p class="muted">Nothing yet. Your requests, approvals and timesheet submissions will show up here.</p>{% endif %}
 </div>
 {% endblock %}

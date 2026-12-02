@@ -36,6 +36,12 @@ Run the tests with `python manage.py test tests`.
 - Approvals follow the reporting line (an employee's `manager`). Nobody can approve their own leave or timesheet.
 - Users with the `leave.change_leaverequest` or `timesheets.change_timesheet` permission (for example an HR group) can approve for everyone.
 
+## Roles and access
+
+Roles are derived from real authority, never stored separately: **employee**, **manager** (has direct reports), **delegate** (active approval delegation), **HR** (group `HR`), **auditor** (group `Auditor`) and **administrator** (staff). The dashboard shows each role its own section. See [docs/rbac-gap-analysis.md](docs/rbac-gap-analysis.md) for the access model, what was reviewed and the remaining risks.
+
+Demo logins (password `demo12345`): `admin`, `manager`, `staff1`, `staff2`, `hr`, `auditor`.
+
 ## REST API
 
 JSON API under `/api/v1/` with token authentication. It reuses the same service layer as the web app, so approval rules (manager, delegate, HR permission), balance checks and the audit trail behave identically.

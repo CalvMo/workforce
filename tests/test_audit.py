@@ -32,8 +32,8 @@ class AuditBase(TestCase):
         self.cover = employee("cover", manager=self.boss)
         self.hr = employee("hr")
         self.hr.user.user_permissions.add(
-            Permission.objects.get(codename="change_leaverequest"),
-            Permission.objects.get(codename="change_timesheet"),
+            Permission.objects.get(codename="approve_any_leaverequest"),
+            Permission.objects.get(codename="approve_any_timesheet"),
         )
         self.ann = annual_leave()
         LeaveLedgerEntry.objects.create(employee=self.emp, leave_type=self.ann, kind="adjust",

@@ -107,7 +107,7 @@ def history(request):
 def approvals(request):
     emp = request.employee
     qs = Timesheet.objects.filter(status=Timesheet.Status.SUBMITTED).select_related("employee__user")
-    qs = approvable_by(qs, emp, request.user, perm="timesheets.change_timesheet")
+    qs = approvable_by(qs, emp, request.user, perm=services.APPROVE_PERM)
     rows = [{"ts": ts, "expected": services.expected_hours(ts)} for ts in qs]
     return render(request, "timesheets/approvals.html", {"rows": rows})
 

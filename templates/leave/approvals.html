@@ -10,7 +10,7 @@
 {% for row in rows %}{% with r=row.req %}<tr>
   <td>{{ r.employee }}</td><td>{{ r.leave_type }}</td><td>{{ r.start_date }} to {{ r.end_date }}</td>
   <td class="num">{{ r.days }}</td><td class="num">{{ row.available|default_if_none:"-" }}</td>
-  <td>{{ r.reason|default:"-" }}{% if r.attachment %}<br><a href="{{ r.attachment.url }}">Attachment</a>{% endif %}</td>
+  <td>{{ r.reason|default:"-" }}{% if r.attachment %}<br><a href="{% url 'leave:attachment' r.pk %}">Attachment</a>{% endif %}</td>
   <td><form method="post" action="{% url 'leave:decide' r.pk %}">{% csrf_token %}
     <label class="muted" for="comment-{{ r.pk }}" style="font-weight:500">Comment (required to reject)</label>
     <textarea name="comment" id="comment-{{ r.pk }}" rows="2"></textarea>

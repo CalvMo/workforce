@@ -24,8 +24,10 @@ PRESENTATION = {
     Action.TIMESHEET_REJECTED: ("timesheet", "rejected"),
     Action.DELEGATION_CREATED: ("delegation", "upcoming"),
     Action.DELEGATION_REVOKED: ("delegation", "cancelled"),
+    Action.LEAVE_ADJUSTED: ("leave", "upcoming"),
+    Action.EMPLOYEE_MANAGER_CHANGED: ("employee", "upcoming"),
 }
-GROUPS = [("leave", "Leave"), ("timesheet", "Timesheets"), ("delegation", "Delegation")]
+GROUPS = [("leave", "Leave"), ("timesheet", "Timesheets"), ("delegation", "Delegation"), ("employee", "Employment")]
 SCOPES = [("", "Everything for me"), ("mine", "My own"), ("team", "My team")]
 EVERYONE = ("everyone", "Everyone")
 VIEW_ALL_PERM = "audit.view_auditevent"

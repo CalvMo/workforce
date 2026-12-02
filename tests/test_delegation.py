@@ -81,30 +81,30 @@ class DelegatedPermissionTests(DelegationBase):
 
     def test_window_is_inclusive_of_both_ends(self):
         self.delegate(start=today(), end=today())
-        self.assertTrue(can_approve(self.cover, self.emp, perm="leave.change_leaverequest"))
+        self.assertTrue(can_approve(self.cover, self.emp, perm="leave.approve_any_leaverequest"))
 
     def test_only_covers_the_delegators_own_reports(self):
         self.delegate()
         other_report = employee("other_report", manager=self.boss)
-        self.assertFalse(can_approve(self.cover, other_report, perm="leave.change_leaverequest"))
-        self.assertFalse(can_approve(self.cover, self.mgr, perm="leave.change_leaverequest"))  # the delegator's own item
+        self.assertFalse(can_approve(self.cover, other_report, perm="leave.approve_any_leaverequest"))
+        self.assertFalse(can_approve(self.cover, self.mgr, perm="leave.approve_any_leaverequest"))  # the delegator's own item
 
     def test_delegate_still_cannot_approve_their_own_items(self):
         # The delegate reports to the delegator, so their own request must not be self-approvable.
         report_cover = employee("report_cover", manager=self.mgr)
         ApprovalDelegation.objects.create(delegator=self.mgr, delegate=report_cover,
                                           start_date=days(-1), end_date=days(5))
-        self.assertFalse(can_approve(report_cover, report_cover, perm="leave.change_leaverequest"))
-        self.assertTrue(can_approve(report_cover, self.emp, perm="leave.change_leaverequest"))
+        self.assertFalse(can_approve(report_cover, report_cover, perm="leave.approve_any_leaverequest"))
+        self.assertTrue(can_approve(report_cover, self.emp, perm="leave.approve_any_leaverequest"))
 
     def test_delegation_is_not_transitive(self):
         self.delegate()
         self.delegate(delegator=self.cover, delegate=self.stranger)  # cover re-delegates
-        self.assertFalse(can_approve(self.stranger, self.emp, perm="leave.change_leaverequest"))
+        self.assertFalse(can_approve(self.stranger, self.emp, perm="leave.approve_any_leaverequest"))
 
     def test_delegator_keeps_their_own_authority(self):
         self.delegate()
-        self.assertTrue(can_approve(self.mgr, self.emp, perm="leave.change_leaverequest"))
+        self.assertTrue(can_approve(self.mgr, self.emp, perm="leave.approve_any_leaverequest"))
 
     def test_timesheet_decisions_use_the_same_rule(self):
         project = Project.objects.create(code="P1", name="One")
@@ -126,7 +126,7 @@ class DelegatedPermissionTests(DelegationBase):
             def has_perm(_):
                 return False
 
-        perm = "leave.change_leaverequest"
+        perm = "leave.approve_any_leaverequest"
         self.assertNotIn(req, approvable_by(qs, self.cover, NoPerm, perm=perm))
         d = self.delegate()
         self.assertIn(req, approvable_by(qs, self.cover, NoPerm, perm=perm))

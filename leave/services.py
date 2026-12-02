@@ -111,7 +111,7 @@ def submit_request(employee: Employee, *, leave_type, start_date, end_date,
     return req
 
 
-APPROVE_PERM = "leave.change_leaverequest"
+APPROVE_PERM = "leave.approve_any_leaverequest"
 
 
 def can_decide(approver: Employee, req: LeaveRequest, user=None) -> bool:

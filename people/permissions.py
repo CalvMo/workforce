@@ -46,9 +46,12 @@ def can_approve(approver: Employee | None, subject: Employee, user=None, *, perm
 
 
 def reports_q(approver: Employee, on=None, prefix: str = "employee") -> Q:
-    """Q matching items whose employee reports to `approver`, directly or through an active delegation."""
+    """Q matching items whose employee reports to `approver`, directly or through an active delegation.
+
+    `prefix` is the path to the employee ("employee" for requests and timesheets, "" for Employee itself).
+    """
     manager_ids = {approver.pk, *delegators_for(approver, on)}
-    return Q(**{f"{prefix}__manager__in": manager_ids})
+    return Q(**{f"{prefix}__manager__in" if prefix else "manager__in": manager_ids})
 
 
 def approvable_by(qs, approver: Employee, user, *, perm: str, on=None):

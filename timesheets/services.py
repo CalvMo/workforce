@@ -74,7 +74,7 @@ def submit_timesheet(ts: Timesheet, by: Employee) -> Timesheet:
     return ts
 
 
-APPROVE_PERM = "timesheets.change_timesheet"
+APPROVE_PERM = "timesheets.approve_any_timesheet"
 
 
 def can_decide(approver: Employee, ts: Timesheet, user=None) -> bool:
