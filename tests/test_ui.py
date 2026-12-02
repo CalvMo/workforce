@@ -1,4 +1,5 @@
 from django.contrib.auth.models import Permission
+from django.contrib.staticfiles import finders
 from django.test import TestCase
 from django.urls import reverse
 
@@ -28,8 +29,31 @@ class SidebarTests(TestCase):
         self.assertContains(resp, 'id="sidebar"')
         for label in ["Home", "Timesheet", "History", "My leave", "Team leave", "Leave requests", "Timesheets", "Delegation"]:
             self.assertContains(resp, f"</svg>{label}</a>", msg_prefix=label)
-        self.assertContains(resp, 'id="menu-toggle"')
         self.assertContains(resp, "Skip to content")
+
+    def test_app_name_and_logo_lead_the_top_bar_and_the_hamburger_starts_the_sidebar(self):
+        self.login()
+        page = self.client.get(reverse("dashboard")).content.decode()
+        sidebar_html = page[page.index('id="sidebar"'):page.index("</aside>")]
+        header_html = page[page.index('<header class="topbar">'):page.index("</header>")]
+
+        # The hamburger is the first control in the sidebar, ahead of the nav links.
+        self.assertIn("data-menu-toggle", sidebar_html)
+        self.assertLess(sidebar_html.index("data-menu-toggle"), sidebar_html.index("side-nav"))
+        self.assertNotIn("topbar-brand", sidebar_html)
+
+        # The app name with its logo is in the top bar. A second hamburger there reopens a hidden sidebar.
+        self.assertIn('class="topbar-brand"', header_html)
+        self.assertIn("img/logo.png", header_html)
+        self.assertIn("<span>Workforce</span>", header_html)
+        self.assertEqual(page.count('<button type="button" class="menu-btn"'), 2)  # one per place
+
+    def test_logo_is_served_and_used_as_the_favicon(self):
+        self.login()
+        page = self.client.get(reverse("dashboard")).content.decode()
+        self.assertIn('rel="icon"', page)
+        self.assertIn("img/logo.png", page.split("</head>")[0])
+        self.assertIsNotNone(finders.find("img/logo.png"))
 
     def test_current_page_is_marked_for_assistive_tech(self):
         self.login()
@@ -62,7 +86,8 @@ class SidebarTests(TestCase):
         resp = self.client.get(reverse("login"))
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, 'id="sidebar"')
-        self.assertNotContains(resp, 'id="menu-toggle"')
+        self.assertNotContains(resp, "<button type=\"button\" class=\"menu-btn\"")
+        self.assertContains(resp, "img/logo.png")  # the logo still shows when signed out
         self.assertContains(resp, "Sign in")
 
     def test_stylesheet_is_served_and_linked(self):

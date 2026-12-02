@@ -121,15 +121,11 @@ p { margin: 0 0 .75rem; }
   background: var(--side-bg); color: var(--side-ink); border-right: 1px solid var(--side-line);
 }
 
-.side-brand {
-  display: flex; align-items: center; padding: .25rem .5rem;
-  color: #fff; font-weight: 700; font-size: 1.15rem; letter-spacing: -.01em; text-decoration: none;
+.side-head {
+  display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; padding: 0 0 .75rem;
+  border-bottom: 1px solid var(--side-line);
 }
-.side-brand::before {
-  content: ""; width: .75rem; height: .75rem; margin-right: .6rem; border-radius: 3px; background: var(--side-accent);
-}
-
-.side-brand { margin-bottom: .75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--side-line); border-radius: 0; }
+.side-title { color: var(--side-muted); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
 /* Signed-in user, top right of the page. */
 .topbar-user { display: flex; align-items: center; gap: .65rem; margin-left: auto; min-width: 0; }
@@ -174,23 +170,26 @@ p { margin: 0 0 .75rem; }
 
 .topbar {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: .5rem;
-  min-height: 3.25rem; padding: .35rem var(--gutter);
+  min-height: 3.75rem; padding: .35rem var(--gutter);
   background: var(--surface); border-bottom: 1px solid var(--line);
 }
-.topbar-brand { display: none; color: var(--ink); font-weight: 700; text-decoration: none; }
-.topbar-brand::before {
-  content: ""; display: inline-block; width: .7rem; height: .7rem; margin-right: .5rem;
-  border-radius: 3px; background: var(--primary);
+.topbar-brand {
+  display: inline-flex; align-items: center; gap: .65rem;
+  color: var(--ink); font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; text-decoration: none;
 }
+.topbar-brand img { width: 2.6rem; height: 2.6rem; flex: none; display: block; }
+
+/* The hamburger is a ghost button. One sits at the top of the sidebar; another sits in the top bar,
+   shown only while the sidebar is hidden (collapsed, or the phone drawer) so it can always be reopened. */
 .menu-btn {
   display: none; width: 2.5rem; padding: .4rem; color: var(--ink);
   background: transparent; border-color: transparent;
 }
 .menu-btn:hover { background: var(--surface-2); border-color: transparent; }
-.js .menu-btn { display: inline-flex; }
-
-/* Brand moves to the top bar whenever the sidebar is not showing. */
-.shell:not(:has(.sidebar)) .topbar-brand, .side-collapsed .topbar-brand { display: inline-block; }
+.sidebar .menu-btn { color: var(--side-ink); }
+.sidebar .menu-btn:hover { background: var(--side-hover); color: #fff; }
+.js .sidebar .menu-btn { display: inline-flex; }
+.js.side-collapsed .topbar .menu-btn { display: inline-flex; }
 .side-collapsed .sidebar { display: none; }
 
 .scrim { display: none; }
@@ -199,7 +198,7 @@ p { margin: 0 0 .75rem; }
   /* Without JavaScript the sidebar simply stacks above the content. */
   .shell { flex-direction: column; }
   .sidebar { position: static; width: auto; height: auto; flex: none; }
-  .js .topbar-brand { display: inline-block; }
+  .js .topbar .menu-btn { display: inline-flex; }
 
   .js .sidebar {
     position: fixed; inset: 0 auto 0 0; z-index: 40; height: 100vh; height: 100dvh;

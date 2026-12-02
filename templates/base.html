@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>{% block title %}Workforce{% endblock %}</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232563eb'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script>
     /* Enable the JS-only sidebar behaviour before first paint so the layout does not jump. */
@@ -41,7 +41,12 @@
 <div class="shell">
   {% if user.is_authenticated %}
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
-    <a class="side-brand" href="{% url 'dashboard' %}">Workforce</a>
+    <div class="side-head">
+      <button type="button" class="menu-btn" data-menu-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Toggle navigation menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+      <span class="side-title">Menu</span>
+    </div>
 
     <nav class="side-nav" aria-label="Main">
       <ul>
@@ -86,11 +91,11 @@
   <div class="content">
     <header class="topbar">
       {% if user.is_authenticated %}
-      <button type="button" class="menu-btn" id="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+      <button type="button" class="menu-btn" data-menu-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
         <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
       </button>
       {% endif %}
-      <a class="topbar-brand" href="{% url 'dashboard' %}">Workforce</a>
+      <a class="topbar-brand" href="{% url 'dashboard' %}"><img src="{% static 'img/logo.png' %}" alt="" width="42" height="42"><span>Workforce</span></a>
       {% if user.is_authenticated %}
       <div class="topbar-user">
         <span class="avatar" aria-hidden="true">{{ user.first_name|slice:":1"|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
@@ -112,10 +117,12 @@
 <script>
   (function () {
     var root = document.documentElement;
-    var button = document.getElementById('menu-toggle');
+    var buttons = document.querySelectorAll('[data-menu-toggle]');
+    var topButton = document.querySelector('.topbar [data-menu-toggle]');
+    var sideButton = document.querySelector('.sidebar [data-menu-toggle]');
     var sidebar = document.getElementById('sidebar');
     var scrim = document.getElementById('scrim');
-    if (!button || !sidebar) return;
+    if (!buttons.length || !sidebar) return;
 
     var narrow = window.matchMedia('(max-width: 900px)');
 
@@ -123,32 +130,36 @@
       return narrow.matches ? root.classList.contains('sidebar-open') : !root.classList.contains('side-collapsed');
     }
     function sync() {
-      button.setAttribute('aria-expanded', String(isOpen()));
+      var open = String(isOpen());
+      buttons.forEach(function (b) { b.setAttribute('aria-expanded', open); });
       scrim.hidden = !(narrow.matches && root.classList.contains('sidebar-open'));
     }
-    function close(returnFocus) {
+    function closeDrawer(returnFocus) {
       root.classList.remove('sidebar-open');
       sync();
-      if (returnFocus) button.focus();
+      if (returnFocus && topButton) topButton.focus();
     }
 
-    button.addEventListener('click', function () {
+    function toggle() {
+      var target;
       if (narrow.matches) {
         var open = !root.classList.contains('sidebar-open');
         root.classList.toggle('sidebar-open', open);
-        sync();
-        if (open) { var first = sidebar.querySelector('a, button'); if (first) first.focus(); }
+        target = open ? sidebar.querySelector('.side-nav a') : topButton;
       } else {
         var collapsed = root.classList.toggle('side-collapsed');
         try { localStorage.setItem('workforce.sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) {}
-        sync();
+        target = collapsed ? topButton : sideButton;  /* keep focus on a button that is still visible */
       }
-    });
+      sync();
+      if (target) target.focus();
+    }
 
-    scrim.addEventListener('click', function () { close(false); });
-    sidebar.addEventListener('click', function (e) { if (narrow.matches && e.target.closest('a')) close(false); });
+    buttons.forEach(function (b) { b.addEventListener('click', toggle); });
+    scrim.addEventListener('click', function () { closeDrawer(false); });
+    sidebar.addEventListener('click', function (e) { if (narrow.matches && e.target.closest('.side-nav a, .side-logout')) closeDrawer(false); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && narrow.matches && root.classList.contains('sidebar-open')) close(true);
+      if (e.key === 'Escape' && narrow.matches && root.classList.contains('sidebar-open')) closeDrawer(true);
     });
     var onChange = function () { root.classList.remove('sidebar-open'); sync(); };
     if (narrow.addEventListener) narrow.addEventListener('change', onChange); else narrow.addListener(onChange);
