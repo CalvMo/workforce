@@ -36,6 +36,7 @@ Run the tests with `python manage.py test tests`.
 **Reports** (`/reports/`, for managers, delegates and HR)
 - Utilisation by department (logged hours against capacity), hours by project with billable share, and leave earned, taken and remaining per leave type and person, for any date range up to a year.
 - Scoped like approvals: HR sees everyone, managers and delegates see their reports, other employees get a 403. Hours come from approved timesheets only.
+- Download any report as CSV, Excel (`.xlsx`, one sheet per section) or PDF from the page; exports honour the same period, department filter and access scope (`/reports/export/<csv|xlsx|pdf>/`).
 
 **Permissions**
 - Approvals follow the reporting line (an employee's `manager`). Nobody can approve their own leave or timesheet.

@@ -146,3 +146,59 @@ class AccessTests(ReportsBase):
     def test_empty_period_message(self):
         self.login(self.boss)  # manages mgr and stranger, who have no approved hours
         self.assertContains(self.client.get(self.url, self.query), "No approved timesheet hours")
+
+
+class ExportTests(ReportsBase):
+    def get(self, fmt, who=None, **params):
+        self.login(who or self.hr)
+        return self.client.get(reverse("reports:export", args=[fmt]), {**AccessTests.query, **params})
+
+    def seed(self):
+        self.hours(self.emp, self.billable, date(2026, 3, 2), 8)
+        L.objects.create(employee=self.emp, leave_type=self.ann, kind=L.Kind.GRANT, days=5, effective_date=START)
+
+    def test_csv_has_every_section_and_the_data(self):
+        self.seed()
+        resp = self.get("csv")
+        self.assertEqual(resp["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("workforce-report-2026-03-02-to-2026-03-13.csv", resp["Content-Disposition"])
+        text = resp.content.decode("utf-8-sig")
+        for heading in ("Utilisation by department", "Hours by project", "Leave by type", "Leave by person"):
+            self.assertIn(heading, text)
+        self.assertIn("B1,Client work,Billable,1,8,100.0", text)
+
+    def test_xlsx_opens_and_has_a_sheet_per_section(self):
+        import io
+        from openpyxl import load_workbook
+        self.seed()
+        wb = load_workbook(io.BytesIO(self.get("xlsx").content))
+        self.assertEqual(wb.sheetnames, ["Utilisation by department", "Hours by project", "Leave by type", "Leave by person"])
+        self.assertEqual(wb["Hours by project"]["E2"].value, 8)
+
+    def test_pdf_is_a_pdf(self):
+        self.seed()
+        resp = self.get("pdf")
+        self.assertEqual(resp["Content-Type"], "application/pdf")
+        self.assertTrue(resp.content.startswith(b"%PDF"))
+
+    def test_unknown_format_is_404_and_plain_employee_403(self):
+        self.assertEqual(self.get("docx").status_code, 404)
+        self.assertEqual(self.get("csv", who=self.emp).status_code, 403)
+
+    def test_manager_export_only_contains_their_reports(self):
+        self.hours(self.stranger, self.billable, date(2026, 3, 2), 8)
+        text = self.get("csv", who=self.mgr).content.decode("utf-8-sig")
+        self.assertNotIn("Eng", text)
+        self.assertNotIn("Stranger", text)
+
+    def test_formula_text_is_neutralised(self):
+        from reports import exports
+        self.assertEqual(exports.safe("=HYPERLINK(1)"), "'=HYPERLINK(1)")
+        self.assertEqual(exports.safe("Thandi"), "Thandi")
+        self.assertEqual(exports.safe(5), 5)
+
+    def test_page_offers_downloads_that_keep_the_filters(self):
+        self.login(self.hr)
+        resp = self.client.get(reverse("reports:overview"), {**AccessTests.query, "department": self.ops.pk})
+        self.assertContains(resp, "/reports/export/pdf/?start=2026-03-02")
+        self.assertContains(resp, "department=")

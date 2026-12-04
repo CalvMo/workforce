@@ -4,6 +4,9 @@
 <div class="page-head">
   <div><h1>Reports</h1>
     <p class="sub">{% if hr %}Everyone in the company{% else %}The people who report to you{% endif %}, {{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}.</p></div>
+  {% if people_count %}<div class="actions" role="group" aria-label="Download this report">
+    {% for fmt, label in exports %}<a class="btn secondary" href="{% url 'reports:export' fmt %}?{{ export_query }}" download>{{ label }}</a>{% endfor %}
+  </div>{% endif %}
 </div>
 
 <form method="get" class="card filters" data-autosubmit>

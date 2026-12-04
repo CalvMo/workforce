@@ -1,3 +1,5 @@
 Django>=5.2
 holidays>=0.60
 djangorestframework>=3.16
+openpyxl>=3.1
+reportlab>=4.0
