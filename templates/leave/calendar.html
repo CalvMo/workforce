@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Availability{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Availability</h1>
+    <p class="sub">Who is away and when, for planning cover and handovers.</p></div>
+  <div class="actions"><a class="btn secondary" href="{% url 'leave:team' %}">List view</a></div>
+</div>
+
+<div class="card cal-controls">
+  <div class="cal-nav" role="group" aria-label="Date navigation">
+    <a class="btn secondary small" href="{{ prev_link }}" aria-label="Previous {{ view }}">&larr;</a>
+    <a class="btn secondary small" href="{{ today_link }}">Today</a>
+    <a class="btn secondary small" href="{{ next_link }}" aria-label="Next {{ view }}">&rarr;</a>
+    <strong class="cal-title" aria-live="polite">{% if view == "week" %}{{ start|date:"j M" }} to {{ end|date:"j M Y" }}{% else %}{{ start|date:"F Y" }}{% endif %}</strong>
+    <span class="cal-views" role="group" aria-label="View">
+      <a class="btn small {% if view == 'month' %}active{% else %}secondary{% endif %}" href="{{ month_link }}"{% if view == "month" %} aria-current="true"{% endif %}>Month</a>
+      <a class="btn small {% if view == 'week' %}active{% else %}secondary{% endif %}" href="{{ week_link }}"{% if view == "week" %} aria-current="true"{% endif %}>Week</a>
+    </span>
+  </div>
+
+  <form method="get" class="filters" data-autosubmit>
+    <input type="hidden" name="view" value="{{ view }}">
+    <div><label for="date">Go to</label><input type="date" name="date" id="date" value="{{ anchor|date:'Y-m-d' }}"></div>
+    <div><label for="scope">Show</label>
+      <select name="scope" id="scope">{% for value, label in scopes %}<option value="{{ value }}"{% if value == f.scope %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    {% if departments|length > 1 or f.department %}
+    <div><label for="department">Department</label>
+      <select name="department" id="department"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.pk }}"{% if d.pk|stringformat:"s" == f.department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div><label for="employee">Person</label>
+      <select name="employee" id="employee"><option value="">Everyone shown</option>{% for p in people_options %}<option value="{{ p.pk }}"{% if p.pk|stringformat:"s" == f.employee %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+    <div><label for="status">Status</label>
+      <select name="status" id="status">{% for value, label in statuses %}<option value="{{ value }}"{% if value == f.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="check"><label><input type="checkbox" name="away_only" value="1"{% if f.away_only %} checked{% endif %}> Only people who are away</label></div>
+    <div class="actions" style="margin:0"><button data-filter-button>Apply</button> <a class="btn secondary" href="?view={{ view }}">Reset</a></div>
+  </form>
+</div>
+
+<ul class="cal-legend" aria-label="Legend">
+  <li><span class="swatch approved"></span>Approved</li>
+  <li><span class="swatch taken"></span>Taken</li>
+  <li><span class="swatch pending"></span>Pending</li>
+  <li><span class="swatch half"></span>Half day</li>
+  <li><span class="swatch off"></span>Weekend or holiday</li>
+</ul>
+
+<div class="card">
+<div class="table-wrap cal-wrap">
+<table class="cal cal-{{ view }}">
+  <caption class="vh">Leave by person and day, {% if view == "week" %}{{ start|date:"j M" }} to {{ end|date:"j M Y" }}{% else %}{{ start|date:"F Y" }}{% endif %}</caption>
+  <thead><tr>
+    <th scope="col" class="cal-name">Person</th>
+    {% for d in days %}<th scope="col" class="cal-day{% if d.weekend %} off{% endif %}{% if d.holiday %} holiday{% endif %}{% if d.today %} today{% endif %}"{% if d.holiday %} title="{{ d.holiday }}"{% endif %}>
+      <span class="dow">{{ d.date|date:"D" }}</span><span class="dom">{{ d.date|date:"j" }}</span></th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for row in page %}
+  <tr>
+    <th scope="row" class="cal-name"><span class="n">{{ row.employee }}</span>{% if row.employee.department %}<span class="d">{{ row.employee.department }}</span>{% endif %}</th>
+    {% for cell in row.cells %}
+    <td class="cal-cell{% if cell.day.weekend %} off{% endif %}{% if cell.day.holiday %} holiday{% endif %}{% if cell.day.today %} today{% endif %}">
+      {% if cell.status %}<span class="bar {{ cell.status }}{% if cell.half %} half{% endif %}"
+        title="{{ row.employee }}: {{ cell.entry.leave_type|default:'Away' }}, {{ cell.status }} ({{ cell.entry.start_date|date:'j M' }} to {{ cell.entry.end_date|date:'j M' }}){% if cell.half %}, half day{% endif %}"></span><span class="vh">{{ cell.entry.leave_type|default:"Away" }}, {{ cell.status }}{% if cell.half %}, half day{% endif %}</span>{% endif %}
+    </td>{% endfor %}
+  </tr>
+  {% empty %}
+  <tr><td colspan="{{ days|length|add:1 }}" class="muted" style="padding:1.25rem .6rem;text-align:center">No one matches these filters.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr>
+    <th scope="row" class="cal-name">Away</th>
+    {% for n in away_per_day %}<td class="cal-count{% if n %} some{% endif %}">{% if n %}{{ n }}{% endif %}</td>{% endfor %}
+  </tr></tfoot>
+</table>
+</div>
+{% if page.has_other_pages %}
+<nav class="actions" aria-label="Pagination" style="margin-top:.75rem">
+  {% if page.has_previous %}<a class="btn secondary small" href="{{ base_query }}&page={{ page.previous_page_number }}">Previous people</a>{% endif %}
+  <span class="muted">People {{ page.start_index }} to {{ page.end_index }} of {{ total_people }}</span>
+  {% if page.has_next %}<a class="btn secondary small" href="{{ base_query }}&page={{ page.next_page_number }}">More people</a>{% endif %}
+</nav>
+{% endif %}
+</div>
+
+<div class="card"><h2>Leave in this period</h2>
+{% if entries %}<div class="table-wrap"><table><tr><th>Person</th><th>Type</th><th>From</th><th>To</th><th class="num">Days</th><th>Status</th></tr>
+{% for e in entries %}<tr><td>{{ e.employee }}</td><td>{% if e.leave_type %}{{ e.leave_type }}{% else %}<span class="muted">Away</span>{% endif %}</td>
+  <td>{{ e.start_date|date:"j M" }}{% if e.start_half_day %} (pm){% endif %}</td><td>{{ e.end_date|date:"j M" }}{% if e.end_half_day %} (am){% endif %}</td>
+  <td class="num">{{ e.days }}</td><td><span class="pill {{ e.status }}">{{ e.status|capfirst }}</span></td></tr>{% endfor %}
+</table></div>
+{% else %}<p class="muted">Nobody in view has leave in this period.</p>{% endif %}
+</div>
+{% endblock %}

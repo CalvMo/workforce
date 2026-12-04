@@ -16,6 +16,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from audit import feed
+from leave import availability
 from leave import services as leave_services
 from leave.models import LeaveRequest, LeaveType
 from people.permissions import approvable_by
@@ -74,6 +75,36 @@ class BalanceView(APIView):
     def get(self, request):
         rows = leave_services.balance_summary(request.employee)
         return Response(s.BalanceSerializer(rows, many=True).data)
+
+
+class AvailabilityView(APIView):
+    """
+    Who is away between ?start= and ?end= (default: this month, at most 100 days).
+    Filters: ?scope=me|team, ?employee=<id>, ?department=<id>, ?status=approved|taken|pending.
+    The viewer sees only the people the web calendar shows them, and `leave_type` is null where the
+    web calendar would show "Away".
+    """
+
+    permission_classes = [IsEmployee]
+
+    def get(self, request):
+        today = timezone.localdate()
+        try:
+            start = date.fromisoformat(request.query_params["start"]) if "start" in request.query_params else today.replace(day=1)
+            end = date.fromisoformat(request.query_params["end"]) if "end" in request.query_params else availability.period("month", start)[1]
+        except ValueError:
+            raise ValidationError("start and end must look like 2026-12-01.")
+        if end < start:
+            raise ValidationError("end cannot be before start.")
+        if (end - start).days >= availability.MAX_DAYS:
+            raise ValidationError(f"Ask for at most {availability.MAX_DAYS} days at a time.")
+        f = availability.clean_filters(request.employee, request.user, start, end, request.query_params)
+        people, entries = availability.entries_for(request.employee, request.user, start, end, f, today)
+        return Response({
+            "start": start, "end": end,
+            "people": s.EmployeeBriefSerializer(people, many=True).data,
+            "entries": s.AvailabilityEntrySerializer(entries, many=True).data,
+        })
 
 
 class LeaveRequestViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,

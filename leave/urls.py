@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import calendar_views, views
 
 app_name = "leave"
 
@@ -11,4 +11,5 @@ urlpatterns = [
     path("approvals/", views.approvals, name="approvals"),
     path("approvals/<int:pk>/", views.decide, name="decide"),
     path("team/", views.team_calendar, name="team"),
+    path("calendar/", calendar_views.calendar, name="calendar"),
 ]

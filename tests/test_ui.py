@@ -27,7 +27,7 @@ class SidebarTests(TestCase):
         self.login()
         resp = self.client.get(reverse("dashboard"))
         self.assertContains(resp, 'id="sidebar"')
-        for label in ["Home", "Timesheet", "History", "My leave", "Team leave", "Leave requests", "Timesheets", "Delegation"]:
+        for label in ["Home", "Timesheet", "History", "My leave", "Availability", "Leave requests", "Timesheets", "Delegation"]:
             self.assertContains(resp, f"</svg>{label}</a>", msg_prefix=label)
         self.assertContains(resp, "Skip to content")
 

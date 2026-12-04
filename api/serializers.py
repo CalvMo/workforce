@@ -83,6 +83,18 @@ class DecisionSerializer(serializers.Serializer):
     comment = serializers.CharField(required=False, allow_blank=True, default="")
 
 
+class AvailabilityEntrySerializer(serializers.Serializer):
+    request_id = serializers.IntegerField()
+    employee = EmployeeBriefSerializer()
+    leave_type = serializers.CharField(allow_null=True)
+    status = serializers.CharField()
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    days = serializers.DecimalField(max_digits=6, decimal_places=2)
+    start_half_day = serializers.BooleanField()
+    end_half_day = serializers.BooleanField()
+
+
 # ---------------------------------------------------------------- timesheets
 
 class ProjectSerializer(serializers.ModelSerializer):

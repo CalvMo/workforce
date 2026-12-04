@@ -15,6 +15,7 @@ router.register("projects", views.ProjectViewSet, basename="project")
 urlpatterns = [
     path("auth/token/", views.TokenView.as_view(), name="token"),
     path("me/", views.MeView.as_view(), name="me"),
+    path("leave/calendar/", views.AvailabilityView.as_view(), name="availability"),
     path("leave/balances/", views.BalanceView.as_view(), name="balances"),
     path("", include(router.urls)),
 ]

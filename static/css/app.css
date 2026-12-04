@@ -433,3 +433,57 @@ td textarea { max-width: 100%; min-width: 11rem; }
 
 /* Filters that apply on change do not need their button when JavaScript is available. */
 .js [data-autosubmit] [data-filter-button] { display: none; }
+
+/* ------------------------------------------------------------------ availability calendar */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.btn.active { background: var(--primary); color: var(--on-primary); }
+.check label { display: flex; align-items: center; gap: .4rem; min-height: 2.5rem; font-weight: 500; }
+.check input { width: auto; }
+
+.cal-controls { display: grid; gap: 1rem; }
+.cal-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.cal-title { margin: 0 .5rem; font-size: 1.1rem; }
+.cal-views { margin-left: auto; display: inline-flex; gap: .35rem; }
+
+.cal-legend { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 0 0 1rem; padding: 0; list-style: none; color: var(--muted); font-size: .85rem; }
+.cal-legend li { display: flex; align-items: center; gap: .4rem; }
+.swatch { display: inline-block; width: 1.1rem; height: .8rem; border-radius: 3px; }
+.swatch.approved, .bar.approved { background: var(--primary); }
+.swatch.taken, .bar.taken { background: var(--muted); }
+.swatch.pending, .bar.pending {
+  background: repeating-linear-gradient(45deg, var(--warn-bg) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1.5px var(--warn-ink);
+}
+.swatch.half { background: linear-gradient(to bottom, transparent 50%, var(--primary) 50%); box-shadow: inset 0 0 0 1px var(--line); }
+.swatch.off { background: var(--weekend); box-shadow: inset 0 0 0 1px var(--line); }
+
+.cal-wrap { --cell-w: 1.75rem; max-height: 75vh; overflow: auto; }
+.cal-week { --cell-w: 4.25rem; }
+.cal { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; table-layout: fixed; }
+.cal th, .cal td { padding: 0; border: 0; border-bottom: 1px solid var(--line); text-align: center; }
+.cal .cal-day, .cal .cal-cell, .cal .cal-count { width: var(--cell-w); min-width: var(--cell-w); }
+.cal thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); font-weight: 600; font-size: .75rem; padding: .3rem 0; }
+.cal .dow, .cal .dom { display: block; line-height: 1.25; }
+.cal .dow { color: var(--muted); font-weight: 500; }
+.cal-month .dow { font-size: .65rem; }
+.cal .cal-name { position: sticky; left: 0; z-index: 3; width: 11.5rem; min-width: 11.5rem; max-width: 11.5rem; padding: .35rem .6rem; text-align: left; background: var(--surface); border-right: 1px solid var(--line); }
+.cal thead .cal-name { z-index: 4; }
+.cal .cal-name .n, .cal .cal-name .d { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal .cal-name .n { font-weight: 600; }
+.cal .cal-name .d { color: var(--muted); font-size: .75rem; font-weight: 400; }
+.cal .off, .cal .holiday { background: var(--weekend); }
+.cal thead .holiday { background: var(--holiday); }
+.cal .today { box-shadow: inset 2px 0 0 var(--primary), inset -2px 0 0 var(--primary); }
+.cal thead .today { color: var(--primary); }
+.cal-cell { position: relative; height: 2.6rem; border-left: 1px solid transparent; }
+.cal .bar { position: absolute; inset: .45rem 0; display: block; }
+.cal .bar.half { top: 50%; bottom: .45rem; }
+.cal tfoot th, .cal tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--surface); border-top: 1px solid var(--line); border-bottom: 0; font-size: .8rem; }
+.cal tfoot .cal-name { z-index: 4; font-weight: 600; color: var(--muted); }
+.cal-count { padding: .3rem 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-count.some { color: var(--ink); font-weight: 700; }
+@media (max-width: 520px) { .cal .cal-name { width: 7.5rem; min-width: 7.5rem; max-width: 7.5rem; } .cal-views { margin-left: 0; } }
+@media print { .cal-wrap { max-height: none; } }
+.cal tbody th.cal-name, .cal tfoot th.cal-name { text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--ink); }
+.cal tfoot th.cal-name { color: var(--muted); }
+.swatch.taken, .bar.taken { opacity: .55; }

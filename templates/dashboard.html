@@ -40,7 +40,7 @@
 <h2 class="section-title">Your team</h2>
 <div class="grid">
   <div class="card stat"><div class="label">People you approve for</div><div class="value">{{ team.size }}</div>
-    <div class="meta"><a href="{% url 'leave:team' %}">Team leave calendar</a></div></div>
+    <div class="meta"><a href="{% url 'leave:calendar' %}">Availability calendar</a></div></div>
   <div class="card stat"><div class="label">Away today</div><div class="value">{{ team.away_today|length }}</div>
     {% for r in team.away_today %}<div class="meta">{{ r.employee }}, back {{ r.end_date|date:"j M" }}</div>{% endfor %}</div>
   <div class="card stat"><div class="label">No timesheet for last week</div><div class="value">{{ team.missing_count }}</div>
