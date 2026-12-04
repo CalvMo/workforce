@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Reports</h1>
+    <p class="sub">{% if hr %}Everyone in the company{% else %}The people who report to you{% endif %}, {{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}.</p></div>
+</div>
+
+<form method="get" class="card filters" data-autosubmit>
+  <div><label for="start">From</label><input type="date" name="start" id="start" value="{{ start|date:'Y-m-d' }}"></div>
+  <div><label for="end">To</label><input type="date" name="end" id="end" value="{{ end|date:'Y-m-d' }}"></div>
+  {% if departments|length > 1 or department %}
+  <div><label for="department">Department</label>
+    <select name="department" id="department"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.pk }}"{% if d.pk|stringformat:"s" == department %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+  {% endif %}
+  <div class="actions" style="margin:0"><button data-filter-button>Apply</button> <a class="btn secondary" href="{% url 'reports:overview' %}">Reset</a></div>
+</form>
+
+{% if not people_count %}
+<div class="card"><p class="muted">There is nobody to report on in this period.</p></div>
+{% else %}
+{% with t=util.total %}
+<div class="grid">
+  <div class="card stat"><div class="label">Hours logged</div><div class="value">{{ t.hours|floatformat:"-1" }}</div><div class="meta">{{ people_count }} people</div></div>
+  <div class="card stat"><div class="label">Billable</div><div class="value">{% if t.billable_pct is None %}–{% else %}{{ t.billable_pct }}%{% endif %}</div><div class="meta">{{ t.billable|floatformat:"-1" }} billable hours</div></div>
+  <div class="card stat"><div class="label">Utilisation</div><div class="value">{% if t.utilisation is None %}–{% else %}{{ t.utilisation }}%{% endif %}</div><div class="meta">of {{ t.capacity|floatformat:"-1" }} hours capacity</div></div>
+  <div class="card stat"><div class="label">Leave taken</div><div class="value">{{ t.leave|floatformat:"-1" }}</div><div class="meta">working days</div></div>
+</div>
+{% endwith %}
+<p class="muted">Hours come from approved timesheets only. Capacity is working days employed (no weekends or public holidays) less approved leave.</p>
+
+<h2 class="section-title">Utilisation by department</h2>
+<div class="card table-wrap"><table>
+  <thead><tr><th>Department</th><th class="num">People</th><th class="num">Capacity (h)</th><th class="num">Logged (h)</th><th class="num">Utilisation</th><th class="num">Billable (h)</th><th class="num">Billable</th><th class="num">Leave days</th></tr></thead>
+  <tbody>{% for d in util.departments %}
+    <tr><td>{{ d.name }}</td><td class="num">{{ d.people }}</td><td class="num">{{ d.capacity|floatformat:"-1" }}</td><td class="num">{{ d.hours|floatformat:"-1" }}</td>
+      <td class="num">{% if d.utilisation is None %}–{% else %}{{ d.utilisation }}%{% endif %}</td><td class="num">{{ d.billable|floatformat:"-1" }}</td>
+      <td class="num">{% if d.billable_pct is None %}–{% else %}{{ d.billable_pct }}%{% endif %}</td><td class="num">{{ d.leave|floatformat:"-1" }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+
+<h2 class="section-title">Hours by project</h2>
+{% if util.projects %}
+<div class="card table-wrap"><table>
+  <thead><tr><th>Project</th><th>Type</th><th class="num">People</th><th class="num">Hours</th><th class="num">Share</th></tr></thead>
+  <tbody>{% for p in util.projects %}
+    <tr><td>{{ p.code }} <span class="muted">{{ p.name }}</span></td><td>{% if p.billable %}Billable{% else %}Non-billable{% endif %}</td>
+      <td class="num">{{ p.people }}</td><td class="num">{{ p.hours|floatformat:"-1" }}</td>
+      <td class="num"><span class="share" aria-hidden="true"><span style="width:{{ p.share|default:0 }}%"></span></span> {{ p.share }}%</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% else %}<div class="card"><p class="muted">No approved timesheet hours in this period.</p></div>{% endif %}
+
+<h2 class="section-title">Leave taken versus entitlement</h2>
+{% if leave.types %}
+<div class="card table-wrap"><table>
+  <thead><tr><th>Leave type</th><th class="num">Earned</th><th class="num">Taken</th><th class="num">Used</th><th class="num">Balance at end</th></tr></thead>
+  <tbody>{% for a in leave.types %}
+    <tr><td>{{ a.type.name }}</td><td class="num">{{ a.earned|floatformat:"-1" }}</td><td class="num">{{ a.taken|floatformat:"-1" }}</td>
+      <td class="num">{% if a.used is None %}–{% else %}{{ a.used }}%{% endif %}</td><td class="num">{{ a.balance|floatformat:"-1" }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+
+<details class="card">
+  <summary>By person ({{ leave.rows|length }})</summary>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Employee</th><th>Leave type</th><th class="num">Earned</th><th class="num">Taken</th><th class="num">Used</th><th class="num">Balance at end</th></tr></thead>
+    <tbody>{% for r in leave.rows %}
+      <tr><td>{{ r.employee }}</td><td>{{ r.type.name }}</td><td class="num">{{ r.earned|floatformat:"-1" }}</td><td class="num">{{ r.taken|floatformat:"-1" }}</td>
+        <td class="num">{% if r.used is None %}–{% else %}{{ r.used }}%{% endif %}</td><td class="num">{{ r.balance|floatformat:"-1" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</details>
+{% else %}<div class="card"><p class="muted">No leave activity in this period.</p></div>{% endif %}
+{% endif %}
+{% endblock %}

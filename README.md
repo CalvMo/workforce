@@ -33,6 +33,10 @@ Run the tests with `python manage.py test tests`.
 - Expected hours per week that account for public holidays and approved leave.
 - Draft, submitted, approved and rejected states. Submitted timesheets are locked, and rejected ones reopen for correction.
 
+**Reports** (`/reports/`, for managers, delegates and HR)
+- Utilisation by department (logged hours against capacity), hours by project with billable share, and leave earned, taken and remaining per leave type and person, for any date range up to a year.
+- Scoped like approvals: HR sees everyone, managers and delegates see their reports, other employees get a 403. Hours come from approved timesheets only.
+
 **Permissions**
 - Approvals follow the reporting line (an employee's `manager`). Nobody can approve their own leave or timesheet.
 - Users with the `leave.change_leaverequest` or `timesheets.change_timesheet` permission (for example an HR group) can approve for everyone.

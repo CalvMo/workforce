@@ -487,3 +487,10 @@ td textarea { max-width: 100%; min-width: 11rem; }
 .cal tbody th.cal-name, .cal tfoot th.cal-name { text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--ink); }
 .cal tfoot th.cal-name { color: var(--muted); }
 .swatch.taken, .bar.taken { opacity: .55; }
+
+/* ------------------------------------------------------------------ reports */
+
+.share { display: inline-block; width: 4.5rem; height: .5rem; border-radius: 99px; background: var(--line); vertical-align: middle; overflow: hidden; }
+.share > span { display: block; height: 100%; background: var(--accent); }
+details.card > summary { cursor: pointer; font-weight: 600; }
+details.card[open] > summary { margin-bottom: .75rem; }
