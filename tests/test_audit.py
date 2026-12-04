@@ -3,7 +3,6 @@ from unittest import mock
 
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -15,6 +14,7 @@ from people.models import ApprovalDelegation
 from timesheets import services as ts_services
 from timesheets.models import Project
 
+from .base import AppTestCase
 from .factories import annual_leave, employee
 
 A = AuditEvent.Action
@@ -24,7 +24,7 @@ def days(n):
     return timezone.localdate() + timedelta(days=n)
 
 
-class AuditBase(TestCase):
+class AuditBase(AppTestCase):
     def setUp(self):
         self.boss = employee("boss")
         self.mgr = employee("mgr", manager=self.boss)
@@ -169,9 +169,6 @@ class AuditLogViewTests(AuditBase):
         super().setUp()
         req = self.request()
         leave_services.approve_request(req, self.mgr, "Enjoy")
-
-    def login(self, username):
-        self.client.login(username=username, password="pw12345!")
 
     def test_requires_login_and_permission(self):
         self.assertEqual(self.client.get(reverse("audit:log")).status_code, 302)

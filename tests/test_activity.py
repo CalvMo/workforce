@@ -1,9 +1,7 @@
 from datetime import date, timedelta
 
 from django.contrib.auth.models import Permission
-from django.test import TestCase
 from django.urls import reverse
-from rest_framework.authtoken.models import Token
 
 import audit.services as audit
 from audit.feed import feed_for
@@ -14,10 +12,11 @@ from people import services as people_services
 from timesheets import services as ts_services
 from timesheets.models import Project
 
+from .base import AppTestCase
 from .factories import annual_leave, employee
 
 
-class ActivityTests(TestCase):
+class ActivityTests(AppTestCase):
     def setUp(self):
         self.boss = employee("boss")
         self.mgr = employee("mgr", manager=self.boss)
@@ -105,9 +104,6 @@ class ActivityTests(TestCase):
 
     # ---- page
 
-    def login(self, who):
-        self.client.login(username=who.user.username, password="pw12345!")
-
     def test_page_groups_by_day_and_shows_the_decision_comment(self):
         req = self.leave(self.emp)
         leave_services.reject_request(req, self.mgr, "Team is short", user=self.mgr.user)
@@ -160,8 +156,7 @@ class ActivityTests(TestCase):
     # ---- API
 
     def api(self, who, **params):
-        token, _ = Token.objects.get_or_create(user=who.user)
-        return self.client.get(reverse("api:activity-list"), params, HTTP_AUTHORIZATION=f"Token {token.key}")
+        return self.client.get(reverse("api:activity-list"), params, **self.token_headers(who))
 
     def test_api_feed(self):
         req = self.leave(self.emp)

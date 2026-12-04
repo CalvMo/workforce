@@ -2,19 +2,17 @@ from datetime import date, timedelta
 from unittest import mock
 
 from django.contrib.auth.models import Group
-from django.test import TestCase
 from django.urls import reverse
-from rest_framework.authtoken.models import Token
 
 from leave import availability as av
 from leave.models import LeaveRequest
 from people import services as people_services
-from people.models import Department, Employee
+from people.models import Department
 from people.utils import working_days_between
 
+from .base import AppTestCase
 from .factories import annual_leave, employee, sick_leave
 
-PW = "pw12345!"
 TODAY = date(2026, 12, 9)  # a Wednesday, fixed so cell statuses are deterministic
 MON = date(2026, 12, 7)
 
@@ -23,7 +21,7 @@ def day(n):
     return TODAY + timedelta(days=n)
 
 
-class AvailabilityBase(TestCase):
+class AvailabilityBase(AppTestCase):
     def setUp(self):
         self.ops = Department.objects.create(name="Operations")
         self.eng = Department.objects.create(name="Engineering")
@@ -112,7 +110,7 @@ class MaskingTests(AvailabilityBase):
 
     def test_the_page_never_prints_a_peers_leave_type_or_reason(self):
         LeaveRequest.objects.update(reason="Chemotherapy")
-        self.client.login(username="peer", password=PW)
+        self.login("peer")
         html = self.client.get(reverse("leave:calendar"), {"date": TODAY.isoformat()}).content.decode()
         self.assertIn("Emp", html)
         self.assertIn("Away", html)
@@ -120,7 +118,7 @@ class MaskingTests(AvailabilityBase):
         self.assertNotIn("Chemotherapy", html)
 
     def test_the_manager_sees_the_type_on_the_page(self):
-        self.client.login(username="mgr", password=PW)
+        self.login("mgr")
         html = self.client.get(reverse("leave:calendar"), {"date": TODAY.isoformat()}).content.decode()
         self.assertIn("Sick leave", html)
 
@@ -185,7 +183,7 @@ class DateRangeTests(AvailabilityBase):
         self.assertEqual(len(self.view(self.emp, date(2027, 1, 1), date(2027, 1, 31))[1]), 0)
 
     def test_page_navigation_links_move_by_period_and_keep_filters(self):
-        self.client.login(username="emp", password=PW)
+        self.login("emp")
         resp = self.client.get(reverse("leave:calendar"), {"date": "2026-12-09", "status": "pending", "view": "month"})
         self.assertEqual((resp.context["start"], resp.context["end"]), (date(2026, 12, 1), date(2026, 12, 31)))
         self.assertIn("date=2026-11-30", resp.context["prev_link"])
@@ -197,7 +195,7 @@ class DateRangeTests(AvailabilityBase):
         self.assertIn("date=2026-12-14", week.context["next_link"])
 
     def test_bad_input_falls_back_to_this_month(self):
-        self.client.login(username="emp", password=PW)
+        self.login("emp")
         resp = self.client.get(reverse("leave:calendar"), {"date": "banana", "view": "decade"})
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.context["view"], "month")
@@ -243,7 +241,7 @@ class FilterTests(AvailabilityBase):
         self.assertEqual([v for v, _ in av.scope_choices(self.emp.user)], ["", "me"])
 
     def test_pagination_keeps_the_filters(self):
-        self.client.login(username="mgr", password=PW)
+        self.login("mgr")
         with mock.patch("leave.calendar_views.PAGE_SIZE", 2):
             resp = self.client.get(reverse("leave:calendar"), {"date": "2026-12-09", "status": "approved"})
         self.assertTrue(resp.context["page"].has_next())
@@ -258,30 +256,29 @@ class PageTests(AvailabilityBase):
     def test_former_employees_are_locked_out(self):
         self.emp.end_date = date.today() - timedelta(days=1)
         self.emp.save()
-        self.client.login(username="emp", password=PW)
+        self.login("emp")
         self.assertEqual(self.client.get(reverse("leave:calendar")).status_code, 403)
 
     def test_page_is_accessible_and_in_the_nav(self):
         self.leave(self.emp, date.today(), date.today())
-        self.client.login(username="emp", password=PW)
+        self.login("emp")
         html = self.client.get(reverse("leave:calendar")).content.decode()
         for needle in ('<caption class="vh">', 'scope="col"', 'scope="row"', 'aria-label="Date navigation"',
                        "Approved", "Taken", "Pending", "Availability", 'aria-current="page"', "data-autosubmit"):
             self.assertIn(needle, html, needle)
 
     def test_non_hr_people_do_not_get_a_department_filter_for_a_single_department(self):
-        self.client.login(username="emp", password=PW)
+        self.login("emp")
         self.assertEqual(self.client.get(reverse("leave:calendar")).status_code, 200)
 
     def test_empty_state(self):
-        self.client.login(username="emp", password=PW)
+        self.login("emp")
         self.assertContains(self.client.get(reverse("leave:calendar")), "Nobody in view has leave in this period.")
 
 
 class ApiTests(AvailabilityBase):
     def get(self, who, **params):
-        token, _ = Token.objects.get_or_create(user=who.user)
-        return self.client.get(reverse("api:availability"), params, HTTP_AUTHORIZATION=f"Token {token.key}")
+        return self.client.get(reverse("api:availability"), params, **self.token_headers(who))
 
     def test_requires_a_token(self):
         self.assertEqual(self.client.get(reverse("api:availability")).status_code, 401)

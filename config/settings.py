@@ -154,3 +154,6 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "api.exceptions.exception_handler",
     "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
 }
+
+# ---------------------------------------------------------------- tests
+TEST_RUNNER = "config.test_runner.FastPasswordRunner"

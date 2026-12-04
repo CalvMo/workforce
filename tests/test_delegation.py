@@ -1,7 +1,6 @@
 from datetime import date, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -11,8 +10,9 @@ from people import services
 from people.models import ApprovalDelegation
 from people.permissions import approvable_by, can_approve
 from timesheets import services as ts_services
-from timesheets.models import Project, Timesheet, TimesheetEntry
+from timesheets.models import Project, Timesheet
 
+from .base import AppTestCase
 from .factories import annual_leave, employee
 
 
@@ -24,7 +24,7 @@ def days(n):
     return today() + timedelta(days=n)
 
 
-class DelegationBase(TestCase):
+class DelegationBase(AppTestCase):
     def setUp(self):
         self.boss = employee("boss")
         self.mgr = employee("mgr", manager=self.boss)
@@ -191,9 +191,6 @@ class DelegationServiceTests(DelegationBase):
 
 
 class DelegationViewTests(DelegationBase):
-    def login(self, username):
-        self.client.login(username=username, password="pw12345!")
-
     def test_manager_creates_delegation_through_the_page(self):
         self.login("mgr")
         resp = self.client.post(reverse("people:delegations"), {

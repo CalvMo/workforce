@@ -1,19 +1,16 @@
 from django.contrib.auth.models import Permission
 from django.contrib.staticfiles import finders
-from django.test import TestCase
 from django.urls import reverse
 
+from .base import AppTestCase
 from .factories import annual_leave, employee
 
 
-class SidebarTests(TestCase):
+class SidebarTests(AppTestCase):
     def setUp(self):
         self.mgr = employee("mgr")
         self.emp = employee("emp", manager=self.mgr)
         annual_leave()
-
-    def login(self, username="emp"):
-        self.client.login(username=username, password="pw12345!")
 
     def test_user_is_shown_top_right_not_in_the_sidebar(self):
         self.login()

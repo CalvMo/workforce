@@ -1,13 +1,13 @@
+import shutil
 import tempfile
 from datetime import date, timedelta
 
 from django.contrib.auth.models import Group, Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.exceptions import PermissionDenied
-from django.test import TestCase, override_settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
-from rest_framework.authtoken.models import Token
 
 from audit.models import AuditEvent
 from leave import services as leave_services
@@ -18,9 +18,9 @@ from people.roles import roles_for
 from timesheets import services as ts_services
 from timesheets.models import Project
 
-from .factories import annual_leave, employee, sick_leave
+from .base import AppTestCase
+from .factories import PASSWORD, annual_leave, employee, sick_leave
 
-PW = "pw12345!"
 TODAY = date.today()
 
 
@@ -29,7 +29,7 @@ def put_in_group(emp, name):
     emp.user = type(emp.user).objects.get(pk=emp.user.pk)  # drop cached permissions
 
 
-class RbacCase(TestCase):
+class RbacCase(AppTestCase):
     def setUp(self):
         self.boss = employee("boss")
         self.mgr = employee("mgr", manager=self.boss)
@@ -44,10 +44,6 @@ class RbacCase(TestCase):
         for e in (self.emp, self.peer, self.other):
             LeaveLedgerEntry.objects.create(employee=e, leave_type=self.ann, kind="adjust", days=20,
                                             effective_date=date(2025, 1, 1))
-
-    def login(self, who):
-        self.client.logout()
-        self.client.login(username=who.user.username, password=PW)
 
     def leave(self, who, start=date(2026, 11, 9), end=date(2026, 11, 10), lt=None, **kw):
         return leave_services.submit_request(who, leave_type=lt or self.ann, start_date=start, end_date=end, **kw)
@@ -136,8 +132,7 @@ class EmploymentLifecycleTests(RbacCase):
         self.assertContains(self.client.get(reverse("dashboard")), "Access has ended", status_code=403)
 
     def test_former_employee_is_locked_out_of_the_api(self):
-        token = Token.objects.create(user=self.emp.user)
-        headers = {"HTTP_AUTHORIZATION": f"Token {token.key}"}
+        headers = self.token_headers(self.emp)
         self.assertEqual(self.client.get(reverse("api:me"), **headers).status_code, 200)
         self.end_employment(self.emp)
         resp = self.client.get(reverse("api:me"), **headers)
@@ -160,7 +155,7 @@ class AttachmentTests(RbacCase):
     def setUp(self):
         super().setUp()
         self.media = tempfile.mkdtemp()
-        self.addCleanup(__import__("shutil").rmtree, self.media, True)
+        self.addCleanup(shutil.rmtree, self.media, True)
         self.settings_ctx = override_settings(MEDIA_ROOT=self.media)
         self.settings_ctx.enable()
         self.addCleanup(self.settings_ctx.disable)
@@ -201,9 +196,7 @@ class AttachmentTests(RbacCase):
 
     def test_api_download_follows_the_same_rules(self):
         def get(who):
-            token, _ = Token.objects.get_or_create(user=who.user)
-            return self.client.get(reverse("api:leave-request-attachment", args=[self.req.pk]),
-                                   HTTP_AUTHORIZATION=f"Token {token.key}")
+            return self.client.get(reverse("api:leave-request-attachment", args=[self.req.pk]), **self.token_headers(who))
         self.assertEqual(get(self.mgr).status_code, 200)
         self.assertEqual(get(self.peer).status_code, 404)  # cannot even see the request
 
@@ -372,7 +365,7 @@ class DashboardRoleTests(RbacCase):
 
     def test_admin_panel_flags_orphans_and_stale_accounts(self):
         from django.contrib.auth import get_user_model
-        get_user_model().objects.create_user("nobody", password=PW)
+        get_user_model().objects.create_user("nobody", password=PASSWORD)
         self.other.end_date = TODAY - timedelta(days=3)
         self.other.save()
         self.boss.user.is_staff = True
@@ -383,6 +376,5 @@ class DashboardRoleTests(RbacCase):
         self.assertIn("left", html)
 
     def test_api_me_lists_roles(self):
-        token = Token.objects.create(user=self.mgr.user)
-        data = self.client.get(reverse("api:me"), HTTP_AUTHORIZATION=f"Token {token.key}").json()
+        data = self.client.get(reverse("api:me"), **self.token_headers(self.mgr)).json()
         self.assertEqual(data["roles"], ["manager", "employee"])

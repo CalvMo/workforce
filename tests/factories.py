@@ -6,8 +6,11 @@ from leave.models import LeaveType
 from people.models import Employee
 
 
+PASSWORD = "pw12345!"
+
+
 def employee(username, manager=None, start=date(2025, 1, 1)):
-    user = get_user_model().objects.create_user(username, password="pw12345!", first_name=username.title())
+    user = get_user_model().objects.create_user(username, password=PASSWORD, first_name=username.title())
     return Employee.objects.create(user=user, employee_number=username.upper(), manager=manager, start_date=start)
 
 

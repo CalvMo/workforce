@@ -10,6 +10,7 @@ from leave.models import LeaveLedgerEntry
 from timesheets import services
 from timesheets.models import Project, Timesheet
 
+from .base import AppTestCase
 from .factories import annual_leave, employee
 
 
@@ -64,13 +65,13 @@ class TimesheetTests(TestCase):
         self.assertEqual(services.expected_hours(ts), Decimal("28"))
 
 
-class ViewSmokeTests(TestCase):
+class ViewSmokeTests(AppTestCase):
     def setUp(self):
         self.mgr = employee("mgr")
         self.emp = employee("emp", manager=self.mgr)
         self.project = Project.objects.create(code="P1", name="Project one")
         annual_leave()
-        self.client.login(username="emp", password="pw12345!")
+        self.login("emp")
 
     def test_pages_render(self):
         for name in ["dashboard", "leave:mine", "leave:team", "leave:approvals",

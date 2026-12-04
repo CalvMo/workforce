@@ -1,9 +1,10 @@
+import shutil
+import tempfile
 from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.cache import cache
-from django.test import TestCase
 from django.urls import reverse
 from rest_framework.authtoken.models import Token
 
@@ -11,9 +12,9 @@ from leave.models import LeaveLedgerEntry, LeaveRequest
 from people.models import ApprovalDelegation
 from timesheets.models import Project, Timesheet
 
-from .factories import annual_leave, employee, sick_leave
+from .base import AppTestCase
+from .factories import PASSWORD, annual_leave, employee, sick_leave
 
-PW = "pw12345!"
 MONDAY = date(2026, 11, 9)
 
 
@@ -21,7 +22,7 @@ def url(name, *args):
     return reverse(f"api:{name}", args=args)
 
 
-class ApiCase(TestCase):
+class ApiCase(AppTestCase):
     def setUp(self):
         cache.clear()
         self.mgr = employee("mgr")
@@ -35,8 +36,7 @@ class ApiCase(TestCase):
         self.project = Project.objects.create(code="P1", name="Build")
 
     def auth(self, emp):
-        token, _ = Token.objects.get_or_create(user=emp.user)
-        return {"HTTP_AUTHORIZATION": f"Token {token.key}"}
+        return self.token_headers(emp)
 
     def get(self, name, emp, *args, **params):
         return self.client.get(url(name, *args), params, **self.auth(emp))
@@ -55,7 +55,7 @@ class ApiCase(TestCase):
 
 class AuthTests(ApiCase):
     def test_token_is_issued_for_valid_credentials(self):
-        resp = self.client.post(url("token"), {"username": "emp", "password": PW}, content_type="application/json")
+        resp = self.client.post(url("token"), {"username": "emp", "password": PASSWORD}, content_type="application/json")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["token"], Token.objects.get(user=self.emp.user).key)
 
@@ -67,7 +67,7 @@ class AuthTests(ApiCase):
     def test_login_is_rate_limited(self):
         for _ in range(10):
             self.client.post(url("token"), {"username": "emp", "password": "bad"}, content_type="application/json")
-        resp = self.client.post(url("token"), {"username": "emp", "password": PW}, content_type="application/json")
+        resp = self.client.post(url("token"), {"username": "emp", "password": PASSWORD}, content_type="application/json")
         self.assertEqual(resp.status_code, 429)
 
     def test_requests_without_a_token_get_401(self):
@@ -79,7 +79,7 @@ class AuthTests(ApiCase):
         self.assertEqual(resp.status_code, 401)
 
     def test_session_login_alone_does_not_authenticate_the_api(self):
-        self.client.login(username="emp", password=PW)
+        self.login("emp")
         self.assertEqual(self.client.get(url("me")).status_code, 401)
 
     def test_token_can_be_revoked(self):
@@ -88,7 +88,7 @@ class AuthTests(ApiCase):
         self.assertEqual(self.client.get(url("me"), **headers).status_code, 401)
 
     def test_user_without_employee_record_is_forbidden(self):
-        user = get_user_model().objects.create_user("ghost", password=PW)
+        user = get_user_model().objects.create_user("ghost", password=PASSWORD)
         token = Token.objects.create(user=user)
         resp = self.client.get(url("me"), HTTP_AUTHORIZATION=f"Token {token.key}")
         self.assertEqual(resp.status_code, 403)
@@ -228,10 +228,8 @@ class LeaveApiTests(ApiCase):
         self.assertTrue(ok.json()["has_attachment"])
 
     def _tmp(self):
-        import tempfile
-
         d = tempfile.mkdtemp()
-        self.addCleanup(__import__("shutil").rmtree, d, True)
+        self.addCleanup(shutil.rmtree, d, True)
         return d
 
 
