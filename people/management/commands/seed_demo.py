@@ -1,5 +1,3 @@
-from datetime import date, timedelta
-
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
@@ -7,7 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from leave.models import LeaveType
-from leave.services import run_cycle_rollover, run_monthly_accrual
+from people.demo_data import backfill, seed_more
 from people.models import Department, Employee
 from people.utils import add_months
 from timesheets.models import Project
@@ -17,6 +15,11 @@ DEMO_PASSWORD = "demo12345"
 
 class Command(BaseCommand):
     help = "Create demo leave types, projects and users (admin, manager, two staff, HR and auditor)."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--more", action="store_true",
+            help="Also add a larger company: more departments, people, leave and timesheets.")
 
     @transaction.atomic
     def handle(self, *args, **opts):
@@ -73,14 +76,12 @@ class Command(BaseCommand):
         auditor.user.groups.add(Group.objects.get(name="Auditor"))
 
         # Back-fill accruals and cycle grants so balances are realistic.
-        d = start
-        while d <= timezone.localdate():
-            run_cycle_rollover(d)
-            nxt = add_months(d, 1)
-            month_end = nxt - timedelta(days=1)
-            if month_end < timezone.localdate():
-                run_monthly_accrual(month_end)
-            d = nxt
+        backfill(start)
+
+        if opts["more"]:
+            stats = seed_more(self.stdout, self.style)
+            if stats:
+                self.stdout.write(self.style.SUCCESS(f"Extra demo data added: {stats}"))
 
         self.stdout.write(self.style.SUCCESS(
             f"Demo data ready. Users: admin, manager, staff1, staff2, hr, auditor. Password: {DEMO_PASSWORD}"

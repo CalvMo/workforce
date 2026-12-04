@@ -10,6 +10,7 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo         # demo leave types, projects and users
+python manage.py seed_demo --more  # optional: 18 people in 4 departments, with leave, timesheets and a delegation
 python manage.py runserver
 ```
 
